@@ -269,3 +269,20 @@ test('standard triathlon formats state their swim leg by definition', () => {
   assert.deepEqual(standardTriathlonSwimDistances('Open Water Swimming (1K, 2.5K, 5K)'), []);
   assert.deepEqual(standardTriathlonSwimDistances('5 km'), []);
 });
+
+// 2026-11-11: five more non-names were live on /explore, all read off a
+// page by the AI extractor and all filling the slot where a name goes.
+test('placeholders, bare activity words and "Family Teams" are not names', () => {
+  for (const n of ['Coming Soon!', 'CLASSIFIED', 'coming soon', 'TBA', 'To be confirmed.', 'Swim', 'Run', 'Family Teams']) {
+    assert.ok(rejectAsEventName(n), `"${n}" should be rejected as a name`);
+  }
+});
+
+test('names that merely contain those words are kept', () => {
+  for (const n of [
+    'Coming Soon Swim Series', 'Swim the Loop', 'Run Swim Run', 'Classified Waters Swim',
+    'Family Fun Swim', 'Team Challenge Swim', 'The City Mile', 'Hurly Burly',
+  ]) {
+    assert.equal(rejectAsEventName(n), null, `"${n}" must be kept`);
+  }
+});

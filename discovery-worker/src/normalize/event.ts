@@ -9,7 +9,7 @@ import type { ClassificationResult } from '../extract/classify.js';
 import { dayFirstForCountry, parseFreeTextDate, parseStructuredDates, reconcileDates } from './date.js';
 import { distanceOptionsFromOffers, distancesFromTextLines, normaliseDistances, parseWetsuitPolicy } from './distance.js';
 import { mergeLocations, parseJsonLdPlace, parseLocationText } from './location.js';
-import { deriveCanonicalName, truncateSummary } from './text.js';
+import { decodeDisplayText, deriveCanonicalName, truncateSummary } from './text.js';
 
 function toNullableString(v: unknown): string | null {
   return typeof v === 'string' && v.trim().length > 0 ? v.trim() : null;
@@ -56,9 +56,11 @@ function firstOfferUrl(offers: unknown): string | null {
   return null;
 }
 
+// Decoded for the same reason an event name is: a JSON-LD string is raw,
+// so "Swim &amp; Sport Events" would otherwise be stored as written.
 function organiserNameFrom(organizer: unknown): string | null {
   if (!organizer || typeof organizer !== 'object') return null;
-  return toNullableString((organizer as Record<string, unknown>).name);
+  return decodeDisplayText(toNullableString((organizer as Record<string, unknown>).name));
 }
 
 export interface BuildCandidateParams {

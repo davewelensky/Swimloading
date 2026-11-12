@@ -1,5 +1,6 @@
 import { EVENT_TYPES, type Classification, type Discipline, type EventType } from '../domain/enums.js';
 import { standardTriathlonSwimDistances } from '../normalize/distance.js';
+import { decodeDisplayText } from '../normalize/text.js';
 
 export interface ClassificationInput {
   categoryHint: string | null;
@@ -242,12 +243,44 @@ const SWIM_AUTHORITY_SOURCE_TYPES = new Set(['club', 'organiser', 'governing_bod
 
 // The pool a gala is swum in, once fold() has removed the brackets:
 // "(25m)" -> " 25m ". Anchored so "1500m" and "2500m" cannot match.
-const TITLE_POOL_LENGTH = /(?:^|\s)(?:25|33|50)\s*m(?:\s|$)/;
+// "mts" because CADDA (Argentina) writes "SELECTIVO MUNDIAL 25 MTS 2026".
+const TITLE_POOL_LENGTH = /(?:^|\s)(?:25|33|50)\s*(?:m|mts?)(?:\s|$)/;
 
-// Education, not competition. Stems, because Finnish inflects the ending:
-// koulutus / koulutuksen / valmentajakoulutus all contain "koulutu".
+// The pool COURSE, where the title states it in words instead of metres.
+// Whole words only. Deliberately NOT "short course" / "long course": Long
+// Course Weekend is a real open-water swim in Wales, and that phrase in
+// body text is already handled by POOL_PHRASES with its open-water rescue.
+// These are the forms that mean a pool and nothing else:
+//   "2027 Santa Rosa Masters SCY Resolution Meet"   short-course yards
+//   "Pitkän radan mastersmestaruusuinnit 2027"      FI: long course (50 m)
+//   "Lyhyen radan Suomen Mestaruusuinnit 2026"      FI: short course (25 m)
+const TITLE_POOL_COURSE = ['scy', 'scm', 'lcm', 'pitkan radan', 'lyhyen radan'];
+
+// Education, not competition. Stems, because Finnish inflects the ending
+// and compounds freely: koulutus / koulutuksen / valmentajakoulutus all
+// contain "koulutu", and "huippuvalmentajaseminaari" (a coaches' seminar)
+// is one word.
 const TITLE_COURSE_WORDS = [
-  'koulutu', 'kurssi', 'utbildning', 'kursus', 'uddannelse', 'utdanning', 'leiri',
+  'koulutu', 'kurssi', 'utbildning', 'kursus', 'uddannelse', 'utdanning',
+  'seminaari', 'webinaari',
+];
+
+// Finnish "leiri" (a camp) — the END of a word, not a stem. As a bare
+// substring it also matched Leiria, a city in Portugal: "São Silvestre de
+// Leiria" was being filed as a Finnish training camp, and a real Travessia
+// de Leiria would have been too. A camp is "alueleiri", "leirit" or
+// "leirin"; the word stops there.
+const TITLE_CAMP_FI = /leiri(?:t|n)?(?:\s|$)/;
+
+// The same thing in languages that do NOT compound, so these are matched
+// as whole words. Each was live on /explore on 2026-11-11 as a swim:
+//   "Workshop Ledenbinding"                    KNZB — a membership workshop
+//   "KNZB Congres 2026"                        KNZB — the federation's congress
+//   "Swim Coaches & Teachers Conference 2023"  Swimming New Zealand
+// English "course" is deliberately absent: a swim has a course, and "Long
+// Course Weekend" is a swim.
+const TITLE_MEETING_WORDS = [
+  'workshop', 'workshops', 'webinar', 'seminar', 'congres', 'congress', 'conference',
 ];
 
 // A different aquatic sport entirely.
@@ -257,7 +290,83 @@ const TITLE_OTHER_DISCIPLINE = [
   'udspring', 'vandpolo', 'synkronsvom',         // DA
   'water polo', 'waterpolo', 'artistic swimming', 'synchronised swimming',
   'diving', 'dive trip',
+  // Club calendars (Durban Undersea Club, Point Water Sports Club) list
+  // every activity the club runs. "PADI Open Water Scuba Course" even says
+  // "open water", which is why this is decided on the title before any
+  // open-water phrase is consulted.
+  'scuba', 'freediv', 'spearfish', 'surf ski', 'surfski',
 ];
+
+// Whole-word forms of the same. "Slovakia Synchro" was live as a swim; as a
+// substring "synchro" would also hit an invented but plausible race name.
+const TITLE_OTHER_DISCIPLINE_WORDS = ['synchro'];
+
+// ── A title that names something else, and does not name a swim ────────
+//
+// The rules above each rest on a word that settles the matter by itself.
+// These do not: a club that swims also eats. "Sip, Savour & Dine" is a club
+// dinner and reached the homepage twice in November 2026 (once from each
+// club calendar it was listed on); "New Year's Day Dip & Brunch" would be a
+// swim. So a word from this list rejects ONLY when the title carries no
+// swim vocabulary at all — the title has to name a non-swim AND fail to
+// name a swim. Both halves are read off the title; nothing is inferred
+// from the body, for the reason the federation calendars taught us.
+//
+// Whole words throughout. Every entry is something that was in the
+// catalogue or its review queue, with the source it came from:
+const TITLE_NOT_A_SWIM: { what: string; phrases: string[] }[] = [
+  {
+    // "Sip, Savour & Dine" (DUC, PWSC); "Point Water Sports Club Beer
+    // Festival 2024" (PWSC). Bare "dinner" and "lunch" are NOT here —
+    // Dinner Key is a place in Miami with a swim.
+    what: 'a meal or a club social',
+    phrases: [
+      'dine', 'dinner dance', 'gala dinner', 'annual dinner', 'awards dinner', 'luncheon', 'brunch',
+      'braai', 'quiz night', 'prize giving', 'prizegiving', 'wine tasting', 'beer festival',
+      'agm', 'annual general meeting',
+    ],
+  },
+  {
+    // "Reef and Beach Cleanup" (DUC), "Nurdle Beach Clean up Competition".
+    what: 'a clean-up',
+    phrases: ['cleanup', 'clean up', 'beach clean'],
+  },
+  {
+    // 36 "São Silvestre …" New Year road races from RaceFinder.pt and four
+    // "Carrera …" runs from Tri Tour México were all live as swims.
+    // "Maratón" is deliberately NOT here: Maratona del Golfo Capri-Napoli
+    // is a swim whose title names no swim word, and no title rule can tell
+    // it from Maratón Saltillo.
+    what: 'a running or walking event',
+    phrases: ['sao silvestre', 'carrera', 'caminata', 'trail series', 'trail run', 'trail running'],
+  },
+  {
+    // "Zumba Gold IVC, Fall 2 (ID #26930)" — Active.com.
+    what: 'a fitness class',
+    phrases: ['zumba'],
+  },
+];
+
+// What counts as the title naming a swim. Generous on purpose: this list
+// only ever PROTECTS a title from the rule above, so a loose match costs a
+// missed rejection, never a lost swim. Stems are substrings ("Vladswim",
+// "OceanSwims", "Schwimmfest"); the rest are whole words, because "nado"
+// is inside Coronado and "nata" is inside caminata.
+const TITLE_SWIM_STEMS = [
+  'swim', 'schwimm', 'zwem', 'natac', 'natat', 'nuoto', 'simning', 'svom',
+  'uinti', 'uinni', 'plywa', 'plivan', 'aquat', 'acuat',
+];
+const TITLE_SWIM_WORDS = [
+  'nado', 'nadar', 'nage', 'mile', 'milla', 'milha', 'dip', 'plunge', 'splash',
+];
+
+function titleNamesASwim(title: string): boolean {
+  return (
+    matchAny(title, TITLE_SWIM_STEMS) !== null ||
+    matchAny(title, OPEN_WATER_PHRASES) !== null ||
+    matchAnyWord(title, TITLE_SWIM_WORDS) !== null
+  );
+}
 
 // Deterministic classification. Explicit page signals win; multilingual
 // keyword matching is the real-world path; the source's curated type is
@@ -273,21 +382,42 @@ export function classifyEvent(input: ClassificationInput): ClassificationResult 
   // Ahead of everything else: a federation calendar's own naming is the
   // most reliable statement of discipline on the page, and no amount of
   // open-water vocabulary elsewhere makes a diving camp a swim.
-  const title = fold(input.titleText);
+  // Decoded before it is judged: "Sip, Savour &#038; Dine" must be read as
+  // the words it says, not with "038" in the middle of them.
+  const title = fold(decodeDisplayText(input.titleText ?? null));
   if (title) {
     if (TITLE_POOL_LENGTH.test(title)) {
       reasons.push('title states a pool length (25m/33m/50m) — a pool gala, not an open-water swim');
       return { classification: 'pool_only', eligible: false, discipline: 'open_water', reasons, warnings };
     }
-    const course = matchAny(title, TITLE_COURSE_WORDS);
+    const poolCourse = matchAnyWord(title, TITLE_POOL_COURSE);
+    if (poolCourse) {
+      reasons.push(`title states a pool course ("${poolCourse}") — a pool meet, not an open-water swim`);
+      return { classification: 'pool_only', eligible: false, discipline: 'open_water', reasons, warnings };
+    }
+    const course = matchAny(title, TITLE_COURSE_WORDS) ?? (TITLE_CAMP_FI.test(title) ? 'leiri' : null);
     if (course) {
       reasons.push(`title names a course or camp ("${course}") — training, not a swim you enter`);
       return { classification: 'no_actual_opportunity', eligible: false, discipline: 'open_water', reasons, warnings };
     }
-    const otherSport = matchAny(title, TITLE_OTHER_DISCIPLINE);
+    const meeting = matchAnyWord(title, TITLE_MEETING_WORDS);
+    if (meeting) {
+      reasons.push(`title names a workshop, seminar or meeting ("${meeting}") — not a swim you enter`);
+      return { classification: 'no_actual_opportunity', eligible: false, discipline: 'open_water', reasons, warnings };
+    }
+    const otherSport = matchAny(title, TITLE_OTHER_DISCIPLINE) ?? matchAnyWord(title, TITLE_OTHER_DISCIPLINE_WORDS);
     if (otherSport) {
       reasons.push(`title names a different aquatic discipline ("${otherSport}") — not open-water swimming`);
       return { classification: 'pool_only', eligible: false, discipline: 'open_water', reasons, warnings };
+    }
+    if (!titleNamesASwim(title)) {
+      for (const { what, phrases } of TITLE_NOT_A_SWIM) {
+        const hit = matchAnyWord(title, phrases);
+        if (hit) {
+          reasons.push(`title names ${what} ("${hit}") and names no swim — not a swim you enter`);
+          return { classification: 'no_actual_opportunity', eligible: false, discipline: 'open_water', reasons, warnings };
+        }
+      }
     }
   }
 
