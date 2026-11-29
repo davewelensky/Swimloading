@@ -3555,6 +3555,9 @@ async function approveSpotSuggestion(id) {
     if (!s) return;
 
     _approvingSuggestionId = id;
+    // The form lives in a section that can be folded away. Filling and
+    // scrolling to a hidden form looks like a dead button, so open it first.
+    document.getElementById('spot-management')._open?.();
     document.getElementById('newSpotName').value = s.spot_name || '';
     autoFillSpotCode(s.spot_name || '');
     const typeSel = document.getElementById('newSpotWaterType');
