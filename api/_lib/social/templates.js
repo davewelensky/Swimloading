@@ -105,6 +105,13 @@ const T = {
       </div>
       ${brand(a, 'swimloading.com/spots')}</div>`);
   },
+  [CATEGORIES.COMMUNITY](p, a) {
+    return frame(`<div class="slide">${wave}
+      <div class="tag o">${esc(p.category)}</div>
+      <h1 style="margin-top:200px">${esc(p.visual.headline)}</h1>
+      <div class="sub cy" style="margin-top:40px">${esc(p.visual.sub)}</div>
+      ${brand(a)}</div>`);
+  },
   [CATEGORIES.DISCOVERS](p, a) {
     return frame(`<div class="slide">
       <div class="tag">${esc(p.category)}</div>
@@ -149,6 +156,7 @@ export function renderHtml(post, assets) {
 // as the deliberately designed "branded graphic" fallback.
 // ════════════════════════════════════════════════════════════════════════════
 import { mapView, MAP_ATTRIBUTION } from './map.js';
+import { placeLabel } from './looks.js';
 
 const CSS2 = `
 *{margin:0;padding:0;box-sizing:border-box}
@@ -178,6 +186,25 @@ html,body{width:1080px;height:1350px;background:#080f1a;color:#f1f5f9;font-famil
 .pin.c{background:#38bdf8}
 .pl{position:absolute;font:700 30px 'DM Sans';color:#fff;background:rgba(8,15,26,.82);border-radius:40px;padding:8px 18px;white-space:nowrap}
 .rt{position:absolute;font:500 20px 'DM Sans';letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.8);background:rgba(8,15,26,.7);border-radius:40px;padding:6px 14px}
+/* look: photo-top (headline above, the photograph left clear below) */
+.shade.top-heavy{background:linear-gradient(to bottom,rgba(5,10,18,.86) 0%,rgba(5,10,18,.62) 30%,rgba(5,10,18,0) 52%,rgba(5,10,18,0) 80%,rgba(5,10,18,.7) 100%)}
+.stack.at-top{bottom:auto;top:150px}
+/* looks: card-light / card-cyan / card-orange (photograph above, solid panel below with navy text) */
+.card .bg,.card .mapbg{bottom:auto;height:900px}
+.panel{position:absolute;left:0;right:0;top:870px;height:370px;padding:0 64px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.s2.card:after{content:'';position:absolute;left:0;right:0;top:1230px;bottom:0;background:#f4f1ea}
+.s2.card[data-look="card-cyan"]:after{background:#38bdf8}.s2.card[data-look="card-orange"]:after{background:#f97316}
+.card .b2{z-index:2}
+.panel.light{background:#f4f1ea}.panel.cyan{background:#38bdf8}.panel.orange{background:#f97316}
+.panel h1{font:400 128px/.92 'Bebas Neue';letter-spacing:1px;color:#0b1b2e}
+.panel .sb{font:500 34px/1.3 'DM Sans';color:#0b1b2e;margin-top:14px}
+.panel .kick{color:#0b1b2e}
+.panel .chip2{background:#0b1b2e;color:#fff;margin-top:18px}
+.card .b2 .l,.card .b2 .u{color:#0b1b2e}
+.card .b2 img{filter:brightness(0) saturate(100%)}
+.card .cr{bottom:auto;top:826px;background:rgba(8,15,26,.65);border-radius:40px;padding:5px 14px}
+/* look: map-light */
+.mapbg.light{filter:saturate(1.15) contrast(1.05)}
 `;
 
 const frame2 = (inner) => `<!doctype html><html><head><meta charset="utf-8"><style>${fontCss()}${CSS2}</style></head><body>${inner}</body></html>`;
@@ -188,6 +215,7 @@ const orangeCat = (c) => [CATEGORIES.BEHIND_THE_BRAND, CATEGORIES.THIS_WEEK].inc
 /** The minimal on-image copy. Everything else lives in the caption. */
 export function visualCopy(post, i = null) {
   const F = (k) => post.facts.find((f) => f.key === k)?.text;
+  if (post.category === CATEGORIES.COMMUNITY) return post.visual;
   switch (post.category) {
     case CATEGORIES.SWIM_SPOTLIGHT: {
       if (post.angle === 'logbook') return { headline: F('name'), sub: `${F('range')} recorded`, chip: `${post.logCount} readings` };
@@ -223,13 +251,16 @@ export function visualCopy(post, i = null) {
  */
 export function visualSlide(spec) {
   const { template, post, asset, photoUri, illustrative, copy } = spec;
+  const look = spec.look || (template === 'map-led' ? 'map' : 'photo');
+  const card = look.startsWith('card-') || look === 'map-light';
   const a = { logo: spec.logo };
   const fs = hSize(copy.headline);
   let bg = '', extra = '', credit = '', shade = 'shade', topRight = '';
   if (template === 'map-led') {
     const pts = spec.geo.points;
     const rect = { x0: 150, y0: 190, x1: 930, y1: 830 };
-    const v = mapView(pts, rect, { maxZoom: spec.geo.maxZoom || 13 });
+    if (look === 'map-light') rect.y1 = 760;                       // keep every pin above the panel
+    const v = mapView(pts, rect, { maxZoom: spec.geo.maxZoom || 13, style: look === 'map-light' ? 'rastertiles/voyager' : 'dark_all' });
     bg = v.tilesHtml;
     const proj = pts.map((p) => ({ ...p, ...v.project(p.lat, p.lng) }));
     if (spec.geo.route && proj.length === 2) {
@@ -254,14 +285,20 @@ export function visualSlide(spec) {
     bg = `<div class="bg" style="background-image:url('${photoUri}');background-position:${pos}"></div>`;
     if (asset?.attribution) credit = `<div class="cr" style="left:64px">${esc(asset.attribution)}</div>`;
     if (template === 'product-led') { shade = 'shade heavy'; topRight = `<div class="plate${post.partner.logoOnDark ? ' dark' : ''}">${spec.partnerLogo ? `<img src="${spec.partnerLogo}" alt="${esc(post.partner.name)}">` : `<span style="font:400 40px/1 'Bebas Neue';color:#080f1a;letter-spacing:1px">${esc(post.partner.name)}</span>`}</div>`; }
-    else if (illustrative) topRight = '<div class="ill">Illustrative photo</div>';
+    // An illustrative photograph says where it was taken, so it can never be read as showing the post's subject.
+    else if (illustrative) topRight = `<div class="ill">${asset && placeLabel(asset) ? `Photo: ${esc(placeLabel(asset))}` : 'Illustrative photo'}</div>`;
     if (template === 'product-led' && illustrative) credit += '<div class="cr" style="right:64px">Illustrative photo, not a product image</div>';
   }
-  return frame2(`<div class="s2" data-template="${template}">${bg}<div class="${shade}"></div>${extra}
+  const kicker = copy.kicker, dk = card ? '="dark"' : '';
+  const text = `${kicker ? `<div class="kick" data-hl${dk}>${esc(kicker)}</div>` : ''}
+      <h1 data-hl${dk} style="font-size:${card ? (copy.headline.length <= 14 ? 160 : copy.headline.length <= 36 ? 124 : copy.headline.length <= 60 ? 96 : 76) : fs}px">${esc(copy.headline)}</h1>
+      ${copy.sub ? `<div class="sb" data-hl${dk}>${esc(copy.sub)}</div>` : ''}
+      ${copy.chip ? `<div class="chip2">${esc(copy.chip)}</div>` : ''}`;
+  const tone = look === 'card-cyan' ? 'cyan' : look === 'card-orange' ? 'orange' : 'light';
+  const body = card ? `<div class="panel ${tone} fit">${text}</div>` : `<div class="stack${look === 'photo-top' ? ' at-top' : ''}">${text}</div>`;
+  const veil = card ? '' : `<div class="${look === 'photo-top' ? 'shade top-heavy' : shade}"></div>`;
+  return frame2(`<div class="s2${card ? ' card' : ''}" data-template="${template}" data-look="${look}">${bg}${veil}${extra}
     <div class="top"><div class="k ${spec.orange ? 'o' : ''}">${esc(post.category)}</div>${topRight}</div>
-    <div class="stack">${copy.kicker ? `<div class="kick" data-hl>${esc(copy.kicker)}</div>` : ''}
-      <h1 data-hl style="font-size:${fs}px">${esc(copy.headline)}</h1>
-      ${copy.sub ? `<div class="sb" data-hl>${esc(copy.sub)}</div>` : ''}
-      ${copy.chip ? `<div class="chip2">${esc(copy.chip)}</div>` : ''}</div>
+    ${body}
     ${credit}${brand2(a, spec.url)}</div>`);
 }

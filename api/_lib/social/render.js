@@ -47,7 +47,7 @@ export async function renderSlides(items) {
         return bad;
       }, template || null);
       // Legibility: hide the text, screenshot what is behind it, measure the brightest 5% of each text box.
-      const boxes = await page.evaluate(() => [...document.querySelectorAll('[data-hl]')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
+      const boxes = await page.evaluate(() => [...document.querySelectorAll('[data-hl]')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, dark: e.getAttribute('data-hl') === 'dark' }; }));
       let contrast = [];
       if (boxes.length) {
         const hideTag = await page.addStyleTag({ content: '[data-hl]{color:transparent!important;text-shadow:none!important}' });
@@ -60,8 +60,10 @@ export async function renderSlides(items) {
           return bx.map((r) => {
             const d = g.getImageData(Math.max(0, r.x | 0), Math.max(0, r.y | 0), Math.max(1, Math.min(r.w | 0, 1080)), Math.max(1, Math.min(r.h | 0, 1350))).data;
             const L = []; for (let i = 0; i < d.length; i += 16) L.push(0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]));
-            L.sort((a, b) => a - b); const p95 = L[Math.floor(L.length * 0.95)] ?? 0;
-            return Math.round((1.05 / (p95 + 0.05)) * 10) / 10;
+            L.sort((a, b) => a - b);
+            // White text is limited by the brightest background pixels; dark (navy, luminance ~0.01) text by the darkest.
+            const ratio = r.dark ? ((L[Math.floor(L.length * 0.05)] ?? 1) + 0.05) / 0.06 : 1.05 / ((L[Math.floor(L.length * 0.95)] ?? 0) + 0.05);
+            return Math.round(ratio * 10) / 10;
           });
         }, png, boxes);
         for (const c of contrast) if (c < MIN_CONTRAST) problems.push(`headline/text contrast ${c}:1 is below ${MIN_CONTRAST}:1`);

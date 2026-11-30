@@ -12,6 +12,7 @@ import { buildCaptions } from '../api/_lib/social/captions.js';
 import { renderHtml, visualCopy } from '../api/_lib/social/templates.js';
 import { validatePost, ungroundedNumbers } from '../api/_lib/social/validate.js';
 import { fontCss } from '../api/_lib/social/fonts.js';
+import { QUESTIONS } from '../api/_lib/social/community.js';
 
 const NOW = new Date('2026-10-21T09:00:00Z');
 const hoursAgo = (h, from = NOW) => new Date(from.getTime() - h * 3600e3).toISOString();
@@ -162,9 +163,9 @@ test('planner: nothing is written without realise (dry run), and the plan covers
   assert.ok(slots.length >= 5 && slots.length <= 6);
   for (const s of slots) { const d = new Date(new Date(s).getTime() + 2 * 3600e3); assert.ok([2, 4, 6].includes(d.getUTCDay()) && d.getUTCHours() === 10); assert.ok(new Date(s) - NOW <= 14 * 86400e3); }
 });
-test('planner: follows the configured mix over a window (22/25/10/8/18/12 JAKED/5) and redistributes the share of an empty group', async () => {
-  assert.equal(pickGroup({}, SOCIAL_DEFAULTS.mix, new Set(['explore', 'locations', 'crossings'])), 'locations', 'the largest share goes first');
-  const c = { explore: 3, locations: 3, crossings: 1, ocean: 1, partners: 3, clubsAndPlatform: 0 };
+test('planner: follows the configured mix over a window (18/18/8/8/14/10 JAKED/24) and redistributes the share of an empty group', async () => {
+  assert.equal(pickGroup({}, SOCIAL_DEFAULTS.mix, new Set(['explore', 'locations', 'crossings', 'clubsAndPlatform'])), 'clubsAndPlatform', 'the largest share goes first');
+  const c = { explore: 3, locations: 3, crossings: 0, ocean: 1, partners: 3, clubsAndPlatform: 0 };
   assert.equal(pickGroup(c, SOCIAL_DEFAULTS.mix, new Set(['explore', 'locations', 'crossings', 'ocean', 'partners', 'clubsAndPlatform'])), 'clubsAndPlatform');
   assert.equal(pickGroup(c, SOCIAL_DEFAULTS.mix, new Set(['explore', 'locations', 'crossings', 'ocean', 'partners'])), 'crossings', 'with no clubs supply the next-most-owed group is chosen');
   // simulate 20 slots: counts stay within one post of target
@@ -269,7 +270,7 @@ test('buildPool: supply per group from fixtures (no network, nothing built yet)'
   const p = await buildPool(data, { now: NOW });
   assert.equal(p.locations.filter((c) => c.key.startsWith('region:')).length, 4);       // FR 3 pages + CH 1
   assert.equal(p.crossings.length, 3); assert.equal(p.partners.length, 4); assert.ok(p.explore.length === 1 && p.ocean.length === 1);
-  assert.equal(p.clubsAndPlatform.length, 0);
+  assert.equal(p.clubsAndPlatform.length, QUESTIONS.length);
 });
 
 test('DRY RUN against a fake store writes nothing and uses no network', async () => {

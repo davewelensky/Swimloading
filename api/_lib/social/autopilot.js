@@ -18,6 +18,8 @@ import { validatePost } from './validate.js';
 import { spotlightFromVenueMap, exploreUpcoming } from './sources.js';
 import { conditionsWeekly, regionalUnits, regionalMap, crossingAngles, partnerCards, jakedAngles, spotLogbook } from './series.js';
 import { slotMs } from './queue.js';
+import { isMapPost, isStoredMapPost, MAP_GAP } from './looks.js';
+import { communityPosts } from './community.js';
 
 export const GROUPS = ['explore', 'locations', 'crossings', 'ocean', 'partners', 'jaked', 'clubsAndPlatform'];
 export const groupOf = (category) => MIX_GROUP[category] || null;
@@ -113,6 +115,8 @@ export async function buildPool(data, { now = new Date(), recentExploreIds = new
     const { logs, excludedUsers } = await data.spotLogs();
     for (const post of spotLogbook(logs, await data.spots(), { excludedUsers, now })) add('locations', post.sourceKey, () => post);
   }
+  // community questions: over our own photographs, to get replies. Never reserves (a question should be chosen for its week).
+  for (const post of communityPosts()) add('clubsAndPlatform', post.sourceKey, () => post, { evergreen: false });
   // crossings
   for (const c of await data.crossings()) for (const post of crossingAngles(c)) add('crossings', post.sourceKey, () => post);
   // partners (never reserves: they are capped and always deliberate)
@@ -167,6 +171,13 @@ export async function runAutopilot({ pool, posts, ledgerKeys = {}, now = new Dat
   for (const [g] of Object.entries(counts)) counts[g] = counts[g] || 0;
   const used = new Set();                                   // keys placed during THIS run (history is in keyMap)
   const exhausted = new Set();
+  // Maps are spaced out: look at the posts either side of a slot, in feed order.
+  const feed = work.filter((p) => ['PUBLISHED', 'SCHEDULED'].includes(p.status) && p.scheduled_for && !p.is_reserve)
+    .map((p) => ({ at: slotMs(p.scheduled_for), map: isStoredMapPost(p) }));
+  const mapNearby = (slotIso) => {
+    const t = slotMs(slotIso), sorted = [...feed].sort((a, b) => a.at - b.at);
+    return [...sorted.filter((f) => f.at < t).slice(-MAP_GAP), ...sorted.filter((f) => f.at > t).slice(0, MAP_GAP)].some((f) => f.map);
+  };
   for (const slotIso of free) {
     const lead = (slotMs(slotIso) - now.getTime()) / 3600e3;
     let done = false;
@@ -186,6 +197,7 @@ export async function runAutopilot({ pool, posts, ledgerKeys = {}, now = new Dat
         const post = await safeBuild(c, slotIso);
         if (post.gap) { tried.push({ key: c.key, skip: post.gap }); continue; }
         if (isRecent(keyMap, post.sourceKey, now) || used.has(post.sourceKey)) { tried.push({ key: post.sourceKey, skip: 'used within 90 days' }); continue; }
+        if (isMapPost(post) && mapNearby(slotIso)) { tried.push({ key: post.sourceKey, skip: `another map post within ${MAP_GAP} posts` }); continue; }
         if (post.events && recheck) { const rv = await recheck({ ...post, created_at: now.toISOString() }, now); if (!rv.ok) { tried.push({ key: post.sourceKey, skip: rv.reason }); continue; } }
         // Share of the recent window this partner post would reach: the priority partner against its own group, others against `partners`.
         const winTotal = GROUPS.reduce((n, x) => n + (counts[x] || 0), 0);
@@ -204,6 +216,7 @@ export async function runAutopilot({ pool, posts, ledgerKeys = {}, now = new Dat
         if (!out.ok) { tried.push({ key: post.sourceKey, skip: `render: ${out.reason}` }); continue; }
         plan.push({ ...entry, action: 'schedule', title: post.region || post.partner?.name || post.crossing?.name || post.facts[0]?.text });
         for (const e of post.events || []) excludeIds.add(e.id);
+        feed.push({ at: slotMs(slotIso), map: isMapPost(post) });
         used.add(post.sourceKey); keyMap[post.sourceKey] = slotIso; counts[g] = (counts[g] || 0) + 1; placed = true; done = true; break;
       }
       if (!placed) { exhausted.add(g); skipped.push({ slot: slotIso, group: g, tried }); }

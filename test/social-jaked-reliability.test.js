@@ -79,7 +79,7 @@ test('JAKED has its own share of the mix: the general partner cap is untouched',
   assert.equal(counts.jaked, 1); assert.equal(counts.partners, undefined);
   // with nothing posted yet, JAKED is picked once it is the group furthest below target
   const picked = new Set();
-  const c = { explore: 3, locations: 3, crossings: 1, ocean: 1, partners: 3, clubsAndPlatform: 1 };
+  const c = { explore: 3, locations: 3, crossings: 1, ocean: 1, partners: 3, clubsAndPlatform: 3 };
   assert.equal(pickGroup(c, SOCIAL_DEFAULTS.mix, new Set(GROUPS)), 'jaked'); picked.add('jaked');
 });
 

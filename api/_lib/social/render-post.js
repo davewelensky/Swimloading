@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve, extname } from 'node:path';
 import { CATEGORIES } from './config.js';
 import { selectImage, materialise } from './media.js';
+import { pickLook, looksFor, tagReason } from './looks.js';
 import { validateWithImage, ungroundedNumbers, derivedNumbers } from './validate.js';
 import { buildCaptions } from './captions.js';
 import { renderHtml, visualSlide, visualCopy } from './templates.js';
@@ -30,9 +31,11 @@ export async function renderPost(post, ctx) {
     if (sel.asset && selections.some((x) => x.assetId === sel.asset.id)) {          // one photograph is never repeated inside a post
       sel = { tier: 'branded-graphic', template: 'graphic', asset: null, illustrative: false, subject: null, considered: sel.considered, reason: `Photograph ${sel.asset.id} already used on an earlier slide of this post; designed graphic used instead.` };
     }
-    selections.push({ tier: sel.tier, template: sel.template, assetId: sel.asset?.id || null, reason: sel.reason, illustrative: sel.illustrative, subject: sel.subject });
-    if (sel.asset) { await materialise(sel.asset); history.unshift({ assetId: sel.asset.id, usedAt: slotIso || now.toISOString() }); }
-    slideSpecs.push({ sel, spec: { ...base, template: sel.template, asset: sel.asset, photoUri: sel.asset ? fileUri(sel.asset.abs) : null, illustrative: sel.illustrative,
+    // The look is rotated for the first slide (the one the feed shows); later carousel slides stay in the standard layout.
+    const look = sel.template === 'graphic' ? 'graphic' : selections.length ? (sel.template === 'map-led' ? 'map' : 'photo') : pickLook(looksFor(sel), history);
+    selections.push({ tier: sel.tier, template: sel.template, assetId: sel.asset?.id || null, reason: tagReason(look, sel.reason), illustrative: sel.illustrative, subject: sel.subject, look });
+    if (sel.asset) await materialise(sel.asset);
+    slideSpecs.push({ sel, spec: { ...base, look, template: sel.template, asset: sel.asset, photoUri: sel.asset ? fileUri(sel.asset.abs) : null, illustrative: sel.illustrative,
       copy, geo: sel.template === 'map-led' ? (geoOverride !== undefined ? geoOverride : subPost.geo) : null, url: urlText } });
     return sel;
   };
@@ -44,10 +47,14 @@ export async function renderPost(post, ctx) {
       e.lat != null ? { points: [{ lat: e.lat, lng: e.lng, label: e.place.split(',')[0] }], maxZoom: 7 } : null);
   } else primary = await addSlide(post, visualCopy(post), urlText);
 
-  const legacy = renderHtml(post, { logo, partnerLogo, photo: null });
+  const legacy = slideSpecs.some((s) => s.sel.template === 'graphic') ? renderHtml(post, { logo, partnerLogo, photo: null }) : [];
   const rendered = await render(slideSpecs.map((s, n) => s.sel.template === 'graphic'
     ? { html: legacy[isWeek ? n : 0], template: undefined }
     : { html: visualSlide(s.spec), template: s.sel.template }));
+
+  // One history entry per photograph used, the feed slide's entry (with its look) first.
+  const used = selections.map((x, n) => ({ assetId: x.assetId, look: n === 0 ? x.look : null, usedAt: slotIso || now.toISOString() })).filter((x) => x.assetId || x.look);
+  history.unshift(...used);
 
   const captions = buildCaptions(post);
   const windowNote = derivedNumbers(post);

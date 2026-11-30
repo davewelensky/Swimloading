@@ -12,7 +12,8 @@ export const SOCIAL_DEFAULTS = {
   // Target share of posts. Targets, not quotas: a weak candidate is skipped, never padded in.
   // jaked: priority partner (Dave, 16 Nov 2026: push the partnership and sell the products). Its own share, on top of the 10% cap that applies to every other partner.
   // 27 Nov 2026: all 11 partners are current, and spot pages add supply, so partners rise to 18% (JAKED separately at 12%).
-  mix: { explore: 0.22, locations: 0.25, crossings: 0.10, ocean: 0.08, partners: 0.18, jaked: 0.12, clubsAndPlatform: 0.05 },
+  // 30 Nov 2026: community questions (the replies-and-followers format) take the platform share; locations and partners give way.
+  mix: { explore: 0.18, locations: 0.18, crossings: 0.08, ocean: 0.08, partners: 0.14, jaked: 0.10, clubsAndPlatform: 0.24 },
   dedupeDays: 90,
   reserveMin: 6,                      // validated evergreen posts held back as fallback
   partnerMaxShare: 0.25,              // never more than this share of recent posts (every partner except the priority one)
@@ -69,6 +70,7 @@ export const CATEGORIES = {
   DISCOVERS: 'SWIMLOADING DISCOVERS',
   THIS_WEEK: 'THIS WEEK IN OPEN WATER',
   NEW_ON: 'NEW ON SWIMLOADING',
+  COMMUNITY: 'YOUR TURN',
 };
 
 /** Mix group each category counts toward (keys of SOCIAL_DEFAULTS.mix). */
@@ -80,6 +82,7 @@ export const MIX_GROUP = {
   [CATEGORIES.OPEN_WATER_INTEL]: 'ocean',
   [CATEGORIES.BEHIND_THE_BRAND]: 'partners',
   [CATEGORIES.NEW_ON]: 'clubsAndPlatform',
+  [CATEGORIES.COMMUNITY]: 'clubsAndPlatform',
 };
 
 /** Next publish slots (Africa/Johannesburg, UTC+2, no DST) after `from`. Returns ISO strings in UTC. */

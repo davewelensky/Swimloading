@@ -19,7 +19,7 @@ const px = (lat, lng, z) => {
  * @param rect   {x0,y0,x1,y1} area of the 1080x1350 canvas the points must fit inside (the rest shows more map)
  * @returns { z, project(lat,lng)->{x,y}, tilesHtml }
  */
-export function mapView(points, rect, { W = 1080, H = 1350, maxZoom = 13, minZoom = 3 } = {}) {
+export function mapView(points, rect, { W = 1080, H = 1350, maxZoom = 13, minZoom = 3, style = 'dark_all' } = {}) {
   if (!CARTO_KEY) throw new Error('CARTO key not found: set CARTO_KEY');
   const rw = rect.x1 - rect.x0, rh = rect.y1 - rect.y0;
   let z = maxZoom;
@@ -39,8 +39,8 @@ export function mapView(points, rect, { W = 1080, H = 1350, maxZoom = 13, minZoo
     for (let ty = Math.floor(top / TILE); ty <= Math.floor((top + H) / TILE); ty++) {
       if (ty < 0 || ty >= n) continue;
       const wx = ((tx % n) + n) % n, sub = 'abcd'[(wx + ty) % 4];
-      tiles.push(`<img src="https://${sub}.basemaps.cartocdn.com/dark_all/${z}/${wx}/${ty}@2x.png?key=${CARTO_KEY}" style="position:absolute;left:${Math.round(tx * TILE - left)}px;top:${Math.round(ty * TILE - top)}px;width:${TILE}px;height:${TILE}px" alt="">`);
+      tiles.push(`<img src="https://${sub}.basemaps.cartocdn.com/${style}/${z}/${wx}/${ty}@2x.png?key=${CARTO_KEY}" style="position:absolute;left:${Math.round(tx * TILE - left)}px;top:${Math.round(ty * TILE - top)}px;width:${TILE}px;height:${TILE}px" alt="">`);
     }
   }
-  return { z, project, tilesHtml: `<div class="mapbg" data-map-z="${z}">${tiles.join('')}</div>` };
+  return { z, project, tilesHtml: `<div class="${style === 'dark_all' ? 'mapbg' : 'mapbg light'}" data-map-z="${z}">${tiles.join('')}</div>` };
 }

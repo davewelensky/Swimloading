@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 import { SOCIAL_DEFAULTS } from './config.js';
+import { sceneOf, mayIllustrate, photoShowsRegion, regionHasPhotos, PHOTO_GAP, SCENE_GAP } from './looks.js';
 
 export const TIERS = { EXACT: 'exact-location-photo', PRODUCT: 'partner-product-image', MAP: 'licensed-map', THEMATIC: 'thematic-photo', GRAPHIC: 'branded-graphic' };
 
@@ -159,11 +160,18 @@ export function selectImage(post, catalogue, { history = [], now = new Date() } 
   const lastUsed = {};
   for (const h of history) if (!lastUsed[h.assetId] || h.usedAt > lastUsed[h.assetId]) lastUsed[h.assetId] = h.usedAt;
   const recent = history.slice(0, cfg.rotationPosts).map((h) => byId.get(h.assetId)).filter(Boolean);
-  const blocked = (a) => recent.some((r) => sameShot(a, r, cfg)) || (lastUsed[a.id] && (now - new Date(lastUsed[a.id])) / 86400e3 < cfg.repeatDays);
-  const order = (a, b) => (lastUsed[a.id] || '').localeCompare(lastUsed[b.id] || '') || (b.quality || 3) - (a.quality || 3) || a.id.localeCompare(b.id); // never-used first, then higher `quality` (1-5, default 3), then id
+  const lately = new Set(history.slice(0, PHOTO_GAP).map((h) => h.assetId));
+  const blocked = (a) => lately.has(a.id) || recent.some((r) => sameShot(a, r, cfg)) || (lastUsed[a.id] && (now - new Date(lastUsed[a.id])) / 86400e3 < cfg.repeatDays);
+  const order = (a, b) => (lastUsed[a.id] || '').localeCompare(lastUsed[b.id] || '') || (sceneOf(a) === 'dull') - (sceneOf(b) === 'dull') || (b.quality || 3) - (a.quality || 3) || a.id.localeCompare(b.id); // never-used first, dim frames last, then higher `quality` (1-5, default 3), then id
+  const recentScenes = new Set(history.slice(0, SCENE_GAP).map((h) => sceneOf(byId.get(h.assetId))).filter(Boolean));
+  const wanted = post.scenes || null;                      // a community question names the scenes that suit it
   const pick = (list) => {
     const f = list.filter((a) => !blocked(a)).sort(order);
-    if (f.length) return { asset: f[0], repeat: false };
+    // Prefer, in order: a wanted scene we have not just shown; any wanted scene; a scene not just shown; anything free.
+    const fresh = (a) => !recentScenes.has(sceneOf(a)) && sceneOf(a) !== 'dull';
+    // A question must match its picture: rather than show the wrong scene, take an unused frame from a recently seen swim.
+    const best = (wanted && (f.find((a) => wanted.includes(sceneOf(a)) && fresh(a)) || f.find((a) => wanted.includes(sceneOf(a))) || list.filter((a) => wanted.includes(sceneOf(a)) && !lately.has(a.id)).sort(order)[0])) || f.find(fresh) || list.filter((a) => !lately.has(a.id) && fresh(a)).sort(order)[0] || f[0];
+    if (best) return { asset: best, repeat: false };
     const any = [...list].sort(order);
     return any.length ? { asset: any[0], repeat: true } : null;
   };
@@ -189,12 +197,15 @@ export function selectImage(post, catalogue, { history = [], now = new Date() } 
 
   // Photography first: a post with no specific place (general swimming, community, events across
   // countries) uses founder photography before any map.
-  const general = !post.geo || post.preferPhoto;
-  const them = usable.filter((a) => a.kind === 'photo' && !a.spotId && !a.crossingSlug && locationAccurate(a, post));
+  const general = !post.geo || post.preferPhoto || (post.region && regionHasPhotos(post.region));
+  // A region with its own photographs uses only those; everything else may borrow any photo that cannot mislead about place.
+  const pool = usable.filter((a) => mayIllustrate(a, post));
+  const ownRegion = post.region ? pool.filter((a) => photoShowsRegion(a, post.region)) : [];
+  const them = ownRegion.length ? ownRegion : pool;
   if (general) {
     p = pick(them);
     if (p) return done(TIERS.THEMATIC, post.partner ? 'product-led' : 'photography-led', p,
-      `No exact-location or product image. ${p.asset.subject === 'generic' ? 'Generic swimming photograph' : `Photograph of the ${p.asset.region} region`}, labelled illustrative.`, true);
+      ownRegion.length ? `Photograph from the ${post.region}.` : `No exact-location or product image. Photograph from ${p.asset.location || p.asset.region || 'our library'}, labelled illustrative.`, !ownRegion.length);
   }
 
   // 3. Licensed map of the real coordinates (geographically specific posts).
@@ -214,7 +225,7 @@ export function imageVerdict(sel, post, { acceptShareAlike = SOCIAL_DEFAULTS.med
   ok('image exists', a.exists);
   ok('image approved for social', !!a.approvedForSocial);
   ok('image resolution sufficient', coverScale(a) <= SOCIAL_DEFAULTS.media.maxUpscale, `${a.width}x${a.height}, enlarged ${coverScale(a).toFixed(2)}x`);
-  ok('image relevant and location accurate', locationAccurate(a, post) || sel.tier === TIERS.PRODUCT, sel.reason);
+  ok('image relevant and location accurate', locationAccurate(a, post) || sel.tier === TIERS.PRODUCT || (sel.tier === TIERS.THEMATIC && mayIllustrate(a, post)), sel.reason);
   ok('attribution recorded where required', ['owned', 'partner-supplied'].includes(a.permission) || !!a.attribution, a.attribution || a.permission);
   if (!a.provenanceConfirmed) review.push(`image ${a.id}: photographer/owner/consent not yet confirmed by Dave`);
   if (a.permission === 'cc-by-sa' && !acceptShareAlike) review.push(`image ${a.id}: CC BY-SA is share-alike; Dave to decide the policy once (media.acceptShareAlike)`);

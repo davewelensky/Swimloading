@@ -13,8 +13,9 @@ export function buildCaptions(post) {
   if (!c) throw new Error(`no caption builder for ${post.category}`);
   const camp = post.category.toLowerCase().replace(/[^a-z]+/g, '-');
   return {
-    facebook: `${c.body}\n\n${c.fbCta} ${utm(post.sourceUrl, camp)}`,
-    instagram: `${c.body}\n\n${IG_CTA}\n\n${c.tags.join(' ')}`,
+    // A community question carries no link: it asks for replies, not clicks.
+    facebook: post.noLink ? `${c.body}\n\n${c.fbCta}` : `${c.body}\n\n${c.fbCta} ${utm(post.sourceUrl, camp)}`,
+    instagram: post.noLink ? `${c.body}\n\n${c.fbCta}\n\n${c.tags.join(' ')}` : `${c.body}\n\n${IG_CTA}\n\n${c.tags.join(' ')}`,
     hashtags: c.tags,
   };
 }
@@ -73,6 +74,7 @@ const BUILDERS = {
     fbCta: 'Spot pages with recent water temperatures:',
     tags: ['#openwaterswimming', '#watertemperature', '#swimloading'],
   }),
+  [CATEGORIES.COMMUNITY]: (p) => ({ body: `${F(p, 'question')}\n\n${p.captionBody}`, fbCta: 'Reply below.', tags: ['#openwaterswimming', '#coldwaterswimming', '#swimloading'] }),
   [CATEGORIES.THIS_WEEK]: (p) => ({
     body: `${p.windowDays === 7 ? 'This week in open water' : `Coming up in open water, next ${p.windowDays} days`}: ${p.events.length} listed swims.\n\n${p.events.map((e) => `- ${e.date}: ${e.title}, ${e.place}${e.distance ? ` (${e.distance})` : ''}`).join('\n')}\n\nListed on SwimLoading Explore. Check each organiser's page for dates, entry and conditions before you travel.`,
     fbCta: 'Browse every listed swim:',

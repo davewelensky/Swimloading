@@ -97,8 +97,11 @@ test('rotation: an image used within 21 days is skipped even when it is not amon
   const cat = [A({ id: 'a', sessionId: 'x', dhash: 'aaaaaaaaaaaaaaaa' }), A({ id: 'b', sessionId: 'y', dhash: '5555555555555555' })];
   const hist = [{ assetId: 'c', usedAt: '2026-10-19T00:00:00Z' }, { assetId: 'd', usedAt: '2026-10-18T00:00:00Z' }, { assetId: 'e', usedAt: '2026-10-17T00:00:00Z' }, { assetId: 'a', usedAt: '2026-10-10T00:00:00Z' }];
   assert.equal(selectImage({}, cat, { now: NOW, history: hist }).asset.id, 'b');
-  const only = selectImage({}, [cat[0]], { now: new Date('2026-12-01T00:00:00Z'), history: hist });
+  // Since 30 Nov 2026 there is a second guard: not within the last 24 photographs, however old.
+  const aged = [...Array.from({ length: 24 }, (_, i) => ({ assetId: `z${i}`, usedAt: '2026-10-19T00:00:00Z' })), { assetId: 'a', usedAt: '2026-10-10T00:00:00Z' }];
+  const only = selectImage({}, [cat[0]], { now: new Date('2026-12-01T00:00:00Z'), history: aged });
   assert.equal(only.asset.id, 'a'); assert.ok(!/Reused/.test(only.reason));
+  assert.match(selectImage({}, [cat[0]], { now: new Date('2026-12-01T00:00:00Z'), history: hist }).reason, /Reused/, 'still among the last 24');
   assert.match(selectImage({}, [cat[0]], { now: NOW, history: hist }).reason, /Reused/);
 });
 test('selection is deterministic', () => {

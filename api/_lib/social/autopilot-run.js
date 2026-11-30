@@ -9,6 +9,7 @@ import { buildPool, runAutopilot, loadLedgerKeys, recentEventIds } from './autop
 import { makeRecheck } from './recheck.js';
 import { renderPost, fileUri } from './render-post.js';
 import { loadCatalogueAuto } from './media.js';
+import { lookFromReason } from './looks.js';
 import { buildRow, insertPost, uploadImage, slugForPath } from './queue.js';
 
 const need = async (p) => { const r = await dbGet(p); if (r == null) throw new Error(`query failed: ${p.split('?')[0]}`); return r; };
@@ -39,6 +40,14 @@ export function makeData({ store = null, snapshot = null, now = new Date() } = {
   };
 }
 
+/** social_posts rows with embedded media -> selector history, newest first. */
+export function feedHistory(rows) {
+  return [...rows].sort((a, b) => new Date(b.scheduled_for || b.created_at) - new Date(a.scheduled_for || a.created_at))
+    .flatMap((p) => [...(p.social_post_media || [])].sort((a, b) => a.slide - b.slide)
+      .map((m) => ({ assetId: m.asset_id, look: m.slide === 1 ? lookFromReason(m.reason) : null, usedAt: p.scheduled_for || p.created_at }))
+      .filter((m) => m.assetId || m.look));
+}
+
 export async function loadPosts(store, snapshot) {
   if (snapshot?.social_posts) return snapshot.social_posts;
   return store.rest('social_posts?select=id,source_key,category,status,is_reserve,risk,scheduled_for,expires_at,created_at,origin,facts,fb_result&status=neq.REJECTED&order=created_at.desc&limit=500');
@@ -60,8 +69,9 @@ export async function runWeekly({ store = null, snapshot = null, dry = true, now
   if (!dry) {
     const { assets: catalogue, source } = await loadCatalogueAuto();
     log(`media catalogue: ${source} (${catalogue.length} assets)`);
-    const hist = await store.rest('social_post_media?select=asset_id,used_at&asset_id=not.is.null&order=used_at.desc&limit=60').catch(() => []);
-    const history = hist.map((h) => ({ assetId: h.asset_id, usedAt: h.used_at }));
+    // Feed history in the order followers see it (slot time, newest first): which photograph and which look each post carried.
+    const hist = await store.rest('social_posts?select=scheduled_for,created_at,social_post_media(asset_id,reason,slide)&status=in.(PUBLISHED,SCHEDULED,APPROVED,PENDING_REVIEW)&order=scheduled_for.desc.nullslast,created_at.desc&limit=60').catch(() => []);
+    const history = feedHistory(hist);
     const logo = fileUri(new URL('../../../icons/logo-wave.png', import.meta.url).pathname);
     realise = async (post, { slotIso, reserve, review, expiresAt, validateOpts }) => {
       let r;
