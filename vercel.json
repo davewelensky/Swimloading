@@ -210,11 +210,12 @@
       }
     },
     {
-      "src": "^/pricing$",
-      "dest": "/pricing.html",
+      "src": "^/pricing(\\.html)?$",
       "headers": {
+        "Location": "/",
         "Cache-Control": "no-cache, no-store, must-revalidate"
-      }
+      },
+      "status": 302
     },
     {
       "src": "^/ri$",

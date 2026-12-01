@@ -26,7 +26,6 @@ const STATIC_PAGES = [
   { path: '/dassen',              priority: '0.7', changefreq: 'weekly'  },
   { path: '/westangle',           priority: '0.7', changefreq: 'weekly'  },
   { path: '/intel',               priority: '0.7', changefreq: 'weekly'  },
-  { path: '/pricing',             priority: '0.6', changefreq: 'monthly' },
   { path: '/pro',                 priority: '0.6', changefreq: 'monthly' },
   { path: '/partner-kit',          priority: '0.6', changefreq: 'monthly' },
   { path: '/partners/maurten',    priority: '0.7', changefreq: 'monthly' },
