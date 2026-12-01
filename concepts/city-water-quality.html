@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Big Bay · City Water Quality POC</title>
+    <title>City Water Quality POC</title>
     <meta name="description" content="Proof of concept: City of Cape Town coastal water quality results shown on a SwimLoading spot page. Prepared by SwimLoading for discussion with City of Cape Town Coastal Management.">
     <meta name="robots" content="noindex,nofollow">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -104,7 +104,7 @@
     <div class="stage">
         <header class="s-intro">
             <h1>City water quality in SwimLoading</h1>
-            <p class="lead">SwimLoading stays as it is. On matched Cape Town beaches, <strong>one slim City row</strong> appears below the temperature chart. Tap it for the City's information.</p>
+            <p class="lead">SwimLoading stays as it is. On matched Cape Town beaches, <strong>one slim City row</strong> appears directly under the water temperature. Tap it for the City's information.</p>
             <p class="poc-note">Prepared by SwimLoading for discussion with City of Cape Town Coastal Management. Not a live feature, and not endorsed by the City.</p>
         </header>
         <div class="s-spots">
@@ -126,7 +126,7 @@
         <ul class="rules">
             <li><i data-lucide="check"></i><span>Only on Cape Town beaches listed individually and matched to a City monitoring site. The list is to be confirmed with the City.</span></li>
             <li><i data-lucide="check"></i><span>Never decided by region or distance. SwimLoading's False Bay region, for example, includes spots outside the City of Cape Town.</span></li>
-            <li><i data-lucide="check"></i><span>Every other spot is unchanged, including other cities and countries, pools and dams. So is the app's Home screen.</span></li>
+            <li><i data-lucide="check"></i><span>Every other spot is unchanged, including other cities and countries, pools and dams. So is the app's Today screen.</span></li>
             <li><i data-lucide="check"></i><span>One setting switches all City content off.</span></li>
         </ul>
     </section>
@@ -134,11 +134,10 @@
     <section class="block" aria-labelledby="rulesTitle">
         <h2 id="rulesTitle">How City information is shown</h2>
         <ul class="rules">
-            <li><i data-lucide="check"></i><span>City results and classifications are presented without SwimLoading recalculating or reclassifying them. They do not feed SwimLoading's Swim Score.</span></li>
+            <li><i data-lucide="check"></i><span>City results and classifications are presented without SwimLoading recalculating or reclassifying them.</span></li>
             <li><i data-lucide="check"></i><span>Colours and terms follow the Beach Alerts key. Every result carries its source and sample date.</span></li>
             <li><i data-lucide="check"></i><span>If no result is available for three weeks (proposed), the row says "No recent result available" and gives the latest sample date.</span></li>
             <li><i data-lucide="check"></i><span>A City Coastal Water Quality Alert is highlighted in the same row, with the City's wording, and kept separate from community hazard reports.</span></li>
-            <li><i data-lucide="check"></i><span>While a City alert is active on a beach, SwimLoading hides its Swim Score there.</span></li>
         </ul>
     </section>
 
@@ -153,7 +152,7 @@
              is Durban (51). -->
         <p class="engage-scale">SwimLoading has grown to 730+ swimmers, with its largest community in Cape Town.</p>
         <div class="engage-grid">
-            <div class="eg"><div class="eg-k">Big Bay</div><div class="eg-v num" id="eg1">…</div><div class="eg-d" id="eg1d">Loading</div></div>
+            <div class="eg"><div class="eg-k">Clifton 4th Beach</div><div class="eg-v num" id="eg1">…</div><div class="eg-d" id="eg1d">Loading</div></div>
             <div class="eg"><div class="eg-k">Atlantic Seaboard and False Bay</div><div class="eg-v num" id="eg2">…</div><div class="eg-d" id="eg2d">Loading</div></div>
             <div class="eg"><div class="eg-k">Atlantic Seaboard and False Bay</div><div class="eg-v num" id="eg3">…</div><div class="eg-d" id="eg3d">Loading</div></div>
             <div class="eg"><div class="eg-k" id="eg4k">Busiest beach</div><div class="eg-v num" id="eg4">…</div><div class="eg-d" id="eg4d">Loading</div></div>
@@ -164,7 +163,7 @@
     <p class="principle explainer">Beach Alerts remains the authoritative City source. SwimLoading extends the reach of that information into the places where swimmers are already checking conditions and planning swims.</p>
 
     <footer>
-        Proof of concept prepared by SwimLoading for discussion with City of Cape Town Coastal Management. It does not represent a partnership with, or an endorsement by, the City. The Big Bay water-quality results and classifications are City of Cape Town data from Beach Alerts, captured on 25 Sep 2026 and not updated since. The exceedance, alert, no-recent-result and update-failed situations are simulated for discussion and are not City results or alerts. Water-quality results describe samples taken on the dates shown; they are not real-time water testing. The phone screen is a representation of the SwimLoading app's spot screen using swimmer-logged temperatures, with swimmer names and notes removed; the City row and its detail screen are proposed and are not in the app today.
+        Proof of concept prepared by SwimLoading for discussion with City of Cape Town Coastal Management. It does not represent a partnership with, or an endorsement by, the City. The water-quality results and classifications for Clifton Fourth Beach (captured on 1 Dec 2026) and Big Bay (captured on 25 Sep 2026) are City of Cape Town data from Beach Alerts, not updated since capture. The exceedance, alert, no-recent-result and update-failed situations are simulated for discussion and are not City results or alerts. Water-quality results describe samples taken on the dates shown; they are not real-time water testing. The phone screen runs the SwimLoading app's current spot screen on swimmer-logged temperatures, with swimmer names and notes left out; the City row and its detail screen are proposed and are not in the app today.
     </footer>
 </main>
 
@@ -175,8 +174,10 @@ document.addEventListener('mousemove', e => {
 });
 
 // ─── SPOT ─────────────────────────────────────────────────────────────────
-// Big Bay in the SwimLoading spots table (code "bigbay", domain WEST_COAST).
-const SPOT = { id: '72f88914-cb8e-45ce-b0f1-c17c436157d1', lat: -33.793584, lon: 18.45689 };
+// The two spots matched to a City monitoring site in this demo, by their ids in
+// the SwimLoading spots table.
+const CLIFTON = '4593e223-26a9-42c8-ae44-ae77cdefd0ca';
+const BIG_BAY = '72f88914-cb8e-45ce-b0f1-c17c436157d1';
 const SB_URL = 'https://szgkzuswelntnevobnoh.supabase.co';
 const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6Z2t6dXN3ZWxudG5ldm9ibm9oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgxODY1NTUsImV4cCI6MjA4Mzc2MjU1NX0.UfKqj2OZ-XeyzCy-MZYZqsDWjn_4EKrhgCFR8eIK2NA';
 const TZ = 'Africa/Johannesburg';
@@ -208,12 +209,9 @@ const CLASS = {
 };
 
 // ─── CITY DATA ────────────────────────────────────────────────────────────
-// "city" is GENUINE City of Cape Town data for Big Bay, captured by Dave from
-// the Beach Alerts Big Bay page on 25 Sep 2026: the 8 most recent results
-// (all shown there as within guideline), rolling 365-day class Good, 5-year
-// class Excellent. The summer class was not captured, so it is shown as not
-// supplied rather than invented. It is a snapshot, not a feed: its age is
-// judged as at capture, and the page says it is not real-time.
+// "city" is GENUINE City of Cape Town data from Beach Alerts (see CAPTURED
+// below). It is a snapshot, not a feed: its age is judged as at capture, and
+// the page says it is not real-time.
 //
 // The other states are SIMULATED for discussion and always stamped as such.
 // Failing counts sit well above every single-sample threshold quoted for Cape
@@ -226,10 +224,26 @@ const ageDays = iso => dayNum(sastDay(new Date())) - dayNum(iso);
 const weekly = (endDaysAgo, values) =>
     values.map((v, i) => ({ date: daysAgo(endDaysAgo + (values.length - 1 - i) * 7), count: v[0], result: v[1] }));
 
-const STATES = {
-    city: {
-        name: 'Big Bay · City data',
-        simulated: false,
+// Snapshots of what Beach Alerts published for each matched beach, newest last.
+const CAPTURED = {
+    // Clifton Fourth Beach, read from its Beach Alerts page on 1 Dec 2026.
+    [CLIFTON]: {
+        capturedOn: '2026-12-01',
+        samples: [
+            { date: '2026-10-06', count: 42, result: 'within' },
+            { date: '2026-10-13', count: 0,  result: 'within' },
+            { date: '2026-10-20', count: 0,  result: 'within' },
+            { date: '2026-10-27', count: 3,  result: 'within' },
+            { date: '2026-11-03', count: 0,  result: 'within' },
+            { date: '2026-11-10', count: 2,  result: 'within' },
+            { date: '2026-11-17', count: 1,  result: 'within' },
+            { date: '2026-11-24', count: 0,  result: 'within' },
+        ],
+        classes: { rolling365: 'good', summer: 'sufficient', fiveYear: 'good' },
+    },
+    // Big Bay, captured from its Beach Alerts page on 25 Sep 2026. The summer
+    // class was not captured.
+    [BIG_BAY]: {
         capturedOn: '2026-09-25',
         samples: [
             { date: '2026-08-03', count: 36, result: 'within' },
@@ -242,8 +256,11 @@ const STATES = {
             { date: '2026-09-14', count: 12, result: 'within' },
         ],
         classes: { rolling365: 'good', summer: null, fiveYear: 'excellent' },
-        alert: null,
     },
+};
+const STATES = {
+    // Filled from CAPTURED for whichever matched beach is selected.
+    city: { name: 'Captured City data', label: 'City data', simulated: false, alert: null, ...CAPTURED[CLIFTON] },
     single: {
         name: 'Simulated: single exceedance',
         label: 'Single exceedance',
@@ -316,12 +333,14 @@ function timeAgo(date) {
 // ─── WHICH SPOTS GET CITY CONTENT ─────────────────────────────────────────
 // An explicit list of SwimLoading spot ids matched to a City monitoring site.
 // Never derived from region, distance or name. A spot that is not listed here
-// renders exactly as the app does today. Only Big Bay is matched in this demo.
-const CITY_SITES = { [SPOT.id]: { site: 'Big Bay' } };
+// renders exactly as the app does today. Two beaches are matched in this demo.
+const CITY_SITES = { [CLIFTON]: { site: 'Clifton Fourth Beach' }, [BIG_BAY]: { site: 'Big Bay' } };
 
 const SPOTS = [
-    { id: SPOT.id, name: 'Big Bay', water: 'OCEAN', type: 'Ocean', sub: 'Cape Town · City row',
-      note: '<strong>Big Bay is on the City list.</strong> The only addition to the app screen is the City row below the temperature chart.' },
+    { id: CLIFTON, name: 'Clifton 4th Beach', water: 'OCEAN', type: 'Ocean', sub: 'Cape Town · City row',
+      note: '<strong>Clifton 4th Beach is on the City list.</strong> The only addition to the app screen is the City row under the water temperature.' },
+    { id: BIG_BAY, name: 'Big Bay', water: 'OCEAN', type: 'Ocean', sub: 'Cape Town · City row',
+      note: '<strong>Big Bay is also on the City list.</strong> It shows that a City result stays current on its own dates when swimmers have not logged recently.' },
     { id: 'ad00551f-014f-4e7a-ab96-0a0c6d68fdda', name: 'Pringle Bay', water: 'OCEAN', type: 'Ocean', sub: 'Outside the City · unchanged',
       note: '<strong>Pringle Bay shares SwimLoading\'s False Bay region but is outside the City of Cape Town.</strong> No City content: the screen is as it is today.' },
     { id: 'd2a2a158-ced7-4841-8006-2d8cc480d3dc', name: 'Durban Surf', water: 'OCEAN', type: 'Ocean', sub: 'Another city · unchanged',
@@ -331,20 +350,24 @@ const SPOTS = [
 ];
 
 // ─── THE APP SCREEN ───────────────────────────────────────────────────────
-// Runs in its own frame so the app's real stylesheet (/style.css) applies
-// exactly as it does in SwimLoading. Markup mirrors the Trends spot screen.
-const APP_DOC = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+// Runs in its own frame with the app's own stylesheets and the app's own spot
+// screen code (/app-v2-spots.js), so what is shown is what swimmers get. The
+// small script before it stands in for the rest of the app. It never asks for
+// swimmer names or notes.
+const APP_DOC = `<!DOCTYPE html><html lang="en" class="ui-v2"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css">
-<script src="https://cdn.jsdelivr.net/npm/chart.js"><\/script>
+<link rel="stylesheet" href="/style.css?v=20">
+<link rel="stylesheet" href="/v2.css?v=31">
 <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"><\/script>
 <style>
 [hidden] { display:none !important; }
-.page.active, .page.active .card { animation:none !important; }
+/* The app reveals these after sign-in; the demo has no sign-in step. */
+#mainApp, #trendsSpotDetail:not([hidden]) { display:block !important; }
+.view-title { min-width:0; }
 html { color-scheme:dark; scrollbar-width:none; }
 html::-webkit-scrollbar { display:none; }
-.cw-row { --c:#48CD4A; display:flex; align-items:flex-start; gap:10px; width:100%; margin:0 0 16px; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.1); background:rgba(15,23,42,0.6); color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; }
+.cw-row { --c:#48CD4A; display:flex; align-items:flex-start; gap:10px; width:100%; margin:16px 0 0; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.1); background:rgba(15,23,42,0.6); color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; }
 .cw-row:hover { border-color:rgba(56,189,248,0.4); }
 .cw-row.alert { background:rgba(240,99,99,0.12); border-color:rgba(240,99,99,0.6); }
 .cw-row.sim { border-style:dashed; }
@@ -379,7 +402,7 @@ table.cw-table { width:100%; border-collapse:collapse; margin-top:10px; font-siz
 .cw-cls { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:800; text-transform:uppercase; white-space:nowrap; }
 .cw-cls i { width:10px; height:10px; border-radius:50%; display:inline-block; }
 </style></head><body>
-<div class="container">
+<div id="mainApp"><div class="container">
   <div class="header"><div class="header-top">
     <div class="logo"><img src="/icons/logo-wave.png" alt="" style="height:22px;width:auto;vertical-align:middle;display:inline-block;margin-right:6px;"> SwimLoading</div>
     <div style="display:flex;gap:10px;align-items:center;">
@@ -387,124 +410,82 @@ table.cw-table { width:100%; border-collapse:collapse; margin-top:10px; font-siz
       <div class="user-avatar"><i data-lucide="user" style="width:18px;height:18px;color:white;"></i></div>
     </div>
   </div></div>
-  <div class="nav-wrapper"><div class="nav-tabs">
-    <button class="nav-tab" type="button"><i data-lucide="home" style="width:18px;height:18px;"></i><span>Home</span></button>
-    <button class="nav-tab" type="button"><i data-lucide="thermometer" style="width:18px;height:18px;"></i><span>Temps</span></button>
-    <button class="nav-tab" type="button"><i data-lucide="waves" style="width:18px;height:18px;"></i><span>Swims</span></button>
-    <button class="nav-tab active" type="button"><i data-lucide="trending-up" style="width:18px;height:18px;"></i><span>Trends</span></button>
-    <button class="nav-tab" type="button"><i data-lucide="more-horizontal" style="width:18px;height:18px;"></i><span>More</span></button>
-  </div></div>
-  <div class="page active"><div class="card">
-    <div id="spotView">
-      <div class="view-header"><button class="back-btn" type="button" aria-label="Back"><i data-lucide="arrow-left" style="width:18px;height:18px;"></i></button><div class="view-title" id="title"></div></div>
-      <div class="form-group">
-        <div class="toggle-group" style="margin-bottom:12px;" id="windows"><div class="toggle-btn" data-w="7">7d</div><div class="toggle-btn" data-w="30">30d</div><div class="toggle-btn" data-w="90">90d</div><div class="toggle-btn" data-w="all">All</div></div>
-        <div class="toggle-group" style="margin-bottom:20px;" id="sources"><div class="toggle-btn active" data-s="community">Community</div><div class="toggle-btn" data-s="my">My Logs</div></div>
-      </div>
-      <div class="spot-trend-chart-container"><canvas id="chart" style="max-height:250px;"></canvas></div>
-      <div id="city"></div>
-      <div id="score" style="margin-bottom:16px;" hidden></div>
-      <div class="card-title" style="font-size:16px;margin-bottom:12px;">Recent Logs</div>
-      <div id="logs"></div>
+  <div id="history" class="page active"><div class="card">
+    <div id="trendsSpotDetail">
+      <div class="view-header"><button class="back-btn" type="button" aria-label="Back"><i data-lucide="arrow-left" style="width:18px;height:18px;"></i></button><div class="view-title" id="spotDetailTitle"></div></div>
     </div>
     <div id="cityView" hidden>
       <div class="view-header"><button class="back-btn" type="button" id="cityBack" aria-label="Back to the spot"><i data-lucide="arrow-left" style="width:18px;height:18px;"></i></button><div class="view-title">City water quality</div></div>
       <div id="cityBody"></div>
     </div>
   </div></div>
-</div></body></html>`;
+</div>
+  <nav class="v2-tabbar" aria-label="Main">
+    <button type="button" class="v2-tab"><i data-lucide="sun"></i>Today</button>
+    <button type="button" class="v2-tab on"><i data-lucide="map-pin"></i>Spots</button>
+    <button type="button" class="v2-tab v2-tab-log" aria-label="Log the water"><span class="v2-fab"><i data-lucide="plus"></i></span></button>
+    <button type="button" class="v2-tab"><i data-lucide="waves"></i>Swims</button>
+    <button type="button" class="v2-tab"><i data-lucide="user-round"></i>You</button>
+  </nav>
+</div>
+<script>
+// Stand-ins for the parts of the app the spot screen calls. Same temperature
+// bands and wording as getTempColor() / getTempLabel() in the app.
+window.V2 = { enabled: true, COPY: { action: 'Log the water' } };
+var spots = [], currentSpotId = null, currentSpotName = '', currentUser = null, activeHazardsBySpot = {};
+function getTempColor(t) { return t < 10 ? '#6366f1' : t < 12 ? '#3b82f6' : t < 14 ? '#0ea5e9' : t < 16 ? '#06b6d4' : t < 18 ? '#14b8a6' : t < 20 ? '#10b981' : t < 22 ? '#84cc16' : t < 24 ? '#f59e0b' : t < 26 ? '#f97316' : t < 28 ? '#ef4444' : t < 30 ? '#dc2626' : '#b91c1c'; }
+function getDisplayTempColor(t, water) { return water === 'POOL' ? 'var(--ocean-light)' : getTempColor(t); }
+function getTempLabel(t) { return t < 10 ? 'Ice Cold' : t < 12 ? 'Very Cold' : t < 14 ? 'Cold' : t < 16 ? 'Cool' : t < 18 ? 'Refreshing' : t < 20 ? 'Nice' : t < 22 ? 'Warm' : t < 24 ? 'Quite Warm' : t < 26 ? 'Hot' : t < 28 ? 'Very Hot' : t < 30 ? 'Scorching' : 'Too Hot!'; }
+function resolveCommunityDisplayName() { return 'SwimLoading swimmer'; }
+function initIcons() { if (window.lucide) lucide.createIcons(); }
+function showToast() {}
+function showPage() {}
+function selectSpotFromPicker() {}
+function showHazardReport() {}
+function openSpotDetail(id, name) {
+    currentSpotId = id; currentSpotName = name;
+    document.getElementById('spotDetailTitle').textContent = name;
+    return loadSpotChartData();
+}
+<\/script>
+<script src="/app-v2-spots.js?v=4"><\/script>
+</body></html>`;
 
 const frame = document.getElementById('app');
 let doc, win;                       // the app frame
 const $ = id => doc.getElementById(id);
-let spot = SPOTS[0], current = 'city', windowDays = '90', source = 'community', chart = null, loadSeq = 0;
+let spot = SPOTS[0], current = 'city', openSeq = 0;
 const drawAll = () => { if (window.lucide) lucide.createIcons(); if (win && win.lucide) win.lucide.createIcons(); };
 
-// ─── SPOT SCREEN: what the app already shows ──────────────────────────────
+// ─── DRIVING THE APP SCREEN ───────────────────────────────────────────────
 const sb = (path, extra = {}) => fetch(`${SB_URL}/rest/v1/${path}`, { headers: { apikey: SB_ANON, Authorization: `Bearer ${SB_ANON}`, ...extra } });
 const getJson = async path => { const r = await sb(path); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); };
 
-// Same bands as getTempColor() in the app.
-const tempColor = t => t < 10 ? '#6366f1' : t < 12 ? '#3b82f6' : t < 14 ? '#0ea5e9' : t < 16 ? '#06b6d4' : t < 18 ? '#14b8a6' : t < 20 ? '#10b981' : t < 22 ? '#84cc16' : t < 24 ? '#f59e0b' : t < 26 ? '#f97316' : '#ef4444';
+// The one read the spot screen makes, answered without swimmer ids or notes.
+const appData = {
+    from: table => ({
+        select: () => ({
+            eq: (col, value) => ({ order: () => ({ limit: async n => {
+                if (table !== 'temp_logs') return { data: [], error: null };
+                try { return { data: await getJson(`temp_logs?${col}=eq.${value}&select=id,temp_c,conditions,hazards,created_at,logged_at&order=created_at.desc&limit=${n}`), error: null }; }
+                catch (error) { return { data: null, error }; }
+            } }) }),
+            in: async () => ({ data: [], error: null }),
+        }),
+    }),
+};
 
-// Copy of calculateSwimScore() in app.js, without the upcoming-swim bonus.
-// City water-quality information is deliberately not an input.
-function swimScore(row, logs) {
-    const now = Date.now(), age = (now - new Date(row.updated_at).getTime()) / 3600000;
-    const fresh = age < 6 ? 35 : age < 24 ? 25 : age < 96 ? 12 : 0;
-    let cond = 15;
-    const last = logs[0];
-    if (last && now - new Date(last.created_at).getTime() < 96 * 3600000)
-        cond = { calm: 35, choppy: 22, rough: 8, extreme: 0 }[(last.conditions || '').toLowerCase().trim()] ?? 15;
-    const sea = ['OCEAN', 'TIDAL_POOL'].includes(row.water_type), t = row.temp_c;
-    let temp = 15;
-    if (sea && t != null) temp = t >= 16 && t <= 22 ? 20 : t >= 14 && t < 16 ? 15 : t >= 12 && t < 14 ? 10 : t < 12 ? 5 : t <= 24 ? 16 : 12;
-    const scan = logs.slice(0, 10), n = Math.max(scan.length, 1);
-    let pen = 0;
-    [[['shark'], 30], [['sewage', 'sewerage', 'pollution'], 20], [['strong current', 'rip current', 'rip'], 18], [['jellyfish', 'jelly', 'bluebottle', 'fireweed', 'fire weed', 'stings', 'stinging', 'sea lice'], 22], [['seal'], 3]].forEach(([words, base]) => {
-        const hits = scan.filter(l => { const h = ((Array.isArray(l.hazards) ? l.hazards.join(' ') : '') + ' ' + (l.notes || '')).toLowerCase(); return words.some(w => h.includes(w)); }).length;
-        if (hits) { const f = hits / n; pen += Math.round(base * (f >= .75 ? 1.6 : f >= .5 ? 1.3 : f >= .25 ? 1 : .5)); }
-    });
-    const cap = sea && t != null ? (t < 14 ? 49 : t < 16 ? 74 : 100) : 100;
-    const score = Math.max(0, Math.min(cap, Math.round(fresh + cond + temp - Math.min(pen, 50))));
-    const [label, color] = score >= 75 ? ['Great', '#10b981'] : score >= 50 ? ['Good', '#f59e0b'] : score >= 25 ? ['Fair', '#f97316'] : ['Rough', '#ef4444'];
-    return { score, label, color };
-}
-
-// While a City alert is active on a listed spot, its Swim Score is hidden, so
-// a good score never sits next to a City warning. Nothing is re-scored.
-let hasScore = false;
-const cityAlertActive = () => Boolean(CITY_SITES[spot.id] && STATES[current].alert);
-const showScore = () => { $('score').hidden = !hasScore || cityAlertActive(); };
-
-async function loadSpot() {
-    const seq = ++loadSeq, s = spot;
-    $('title').textContent = `${s.name} • ${s.type}`;
-    $('windows').querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.w === windowDays));
-    $('sources').querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.s === source));
-    const note = msg => `<div style="padding:20px;text-align:center;color:var(--text-secondary);font-size:13px;">${msg}</div>`;
-    hasScore = false; showScore();
-    if (source === 'my') { drawChart([]); $('logs').innerHTML = note('A swimmer\'s own logs appear here.'); return; }
-    $('logs').innerHTML = note('Loading...');
-    try {
-        const since = windowDays === 'all' ? '' : `&created_at=gte.${encodeURIComponent(new Date(Date.now() - windowDays * 86400000).toISOString())}`;
-        const [points, recent, latest] = await Promise.all([
-            getJson(`temp_logs?spot_id=eq.${s.id}${since}&select=temp_c,created_at&order=created_at.desc&limit=500`),
-            getJson(`temp_logs?spot_id=eq.${s.id}&select=temp_c,conditions,hazards,notes,created_at,logged_at&order=created_at.desc&limit=15`),
-            getJson(`latest_spot_temps?spot_id=eq.${s.id}&select=temp_c,updated_at&limit=1`),
-        ]);
-        if (seq !== loadSeq) return;
-        drawChart(points.reverse());
-        const el = $('score');
-        hasScore = Boolean(latest[0] && recent.length);
-        if (hasScore) {
-            const r = swimScore({ ...latest[0], water_type: s.water }, recent.slice(0, 5));
-            el.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;background:rgba(15,23,42,0.6);border-radius:12px;padding:12px 16px;border:1px solid ${r.color}30;"><div><div style="font-size:10px;color:var(--text-secondary);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Swim Score</div><div style="font-size:22px;font-weight:800;color:${r.color};margin-top:3px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${r.color};vertical-align:middle;"></span> ${r.label}</div></div><div style="text-align:right;"><div style="font-size:40px;font-weight:800;color:${r.color};line-height:1;">${r.score}</div><div style="font-size:10px;color:var(--text-secondary);margin-top:2px;">out of 100</div></div></div>`;
-        }
-        showScore();
-        // Names and notes are left out of this public demo.
-        $('logs').innerHTML = recent.length ? recent.map(l => {
-            const c = (l.conditions || '').toLowerCase();
-            const cc = c === 'extreme' ? '#ef4444' : c === 'rough' ? '#f97316' : c === 'choppy' ? '#f59e0b' : 'var(--text-secondary)';
-            return `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid rgba(255,255,255,0.05);"><div style="flex:1;"><span style="font-weight:600;font-size:13px;">SwimLoading swimmer</span><div style="font-size:11px;color:var(--text-secondary);">${esc(new Date(l.logged_at || l.created_at).toLocaleString('en-ZA', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</div>${c ? `<div style="margin-top:3px;"><span style="font-size:10px;font-weight:700;color:${cc};">${esc(c.toUpperCase())}</span></div>` : ''}</div><div style="font-weight:700;color:${tempColor(l.temp_c)};">${Number(l.temp_c)}°C</div></div>`;
-        }).join('') : note('No logs found.');
-    } catch (err) {
-        if (seq !== loadSeq) return;
-        drawChart([]); hasScore = false; showScore();
-        $('logs').innerHTML = note('Swimmer logs are unavailable right now.');
-    }
-}
-
-function drawChart(rows) {
-    if (chart) { chart.destroy(); chart = null; }
-    if (!win.Chart) return;
-    chart = new win.Chart($('chart').getContext('2d'), {
-        type: 'line',
-        data: { labels: rows.map(d => new Date(d.created_at).toLocaleDateString('en-ZA', { month: 'short', day: 'numeric' })),
-            datasets: [{ label: 'Temperature (°C)', data: rows.map(d => d.temp_c), borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.1)', borderWidth: 2, tension: 0.4, pointRadius: 3, fill: true }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
-            scales: { y: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#94a3b8' } }, x: { grid: { display: false }, ticks: { color: '#94a3b8', maxTicksLimit: 6 } } } },
-    });
+async function openSpot() {
+    const s = spot, seq = ++openSeq;
+    let hazards = [];
+    try { hazards = await getJson(`hazard_reports?spot_id=eq.${s.id}&resolved_at=is.null&select=spot_id,severity,title,hazard_type,active_until`); }
+    catch (err) { /* no banner rather than a guess */ }
+    if (seq !== openSeq) return;
+    win.spots = [{ id: s.id, name: s.name, water_type: s.water }];
+    win.activeHazardsBySpot = { [s.id]: hazards };
+    await win.openSpotDetail(s.id, s.name);
+    if (seq !== openSeq) return;
+    renderCity(); drawAll();
 }
 
 // ─── CITY WATER QUALITY ───────────────────────────────────────────────────
@@ -540,16 +521,19 @@ const stateHtml = st => `<span class="st-ic${st.hollow ? ' hollow' : ''}">${st.i
 let selected = 7;
 const dot = st => `<span class="cw-dot${st.hollow ? ' hollow' : ''}"></span>`;
 function renderCity() {
-    showScore();
-    const box = $('city');
-    if (!CITY_SITES[spot.id]) { box.innerHTML = ''; $('cityBody').innerHTML = ''; return; }
+    const old = $('cityRow');
+    if (old) old.remove();
+    if (!CITY_SITES[spot.id]) { $('cityBody').innerHTML = ''; return; }
+    // The row goes after the headline: before the graph, or before the log button
+    const screen = $('v2Spot');
+    const anchor = screen && (screen.querySelector('.v2-sp-chart') || screen.querySelector('#v2SpotLog'));
     const s = STATES[current], latest = s.samples[s.samples.length - 1], st = wqState(s), r = RESULT[latest.result];
     const prov = s.simulated ? 'Simulated for discussion. Not a City result.' : `Captured ${shortDate(s.capturedOn)}, not live`;
     const when = st.kind === 'ok' || st.kind === 'over' || st.kind === 'alert' ? `Sampled ${shortDate(latest.date)}` : `Latest sample ${shortDate(latest.date)}`;
 
     // The row: status, source, date. Everything else is one tap away.
-    box.innerHTML = `<button type="button" class="cw-row${st.kind === 'alert' ? ' alert' : ''}${s.simulated ? ' sim' : ''}" id="cityRow" style="--c:${st.color}">
-        ${dot(st)}<span class="cw-txt"><span class="cw-state">${esc(st.head)}</span>${st.kind === 'alert' ? `<span class="cw-warn">${esc(s.alert.short)}</span>` : ''}<span class="cw-src">City of Cape Town · Beach Alerts · ${esc(when)}</span><span class="cw-prov">${esc(prov)}</span></span><i data-lucide="chevron-right"></i></button>`;
+    if (anchor && currentShown() === spot.id) anchor.insertAdjacentHTML('beforebegin', `<button type="button" class="cw-row${st.kind === 'alert' ? ' alert' : ''}${s.simulated ? ' sim' : ''}" id="cityRow" style="--c:${st.color}">
+        ${dot(st)}<span class="cw-txt"><span class="cw-state">${esc(st.head)}</span>${st.kind === 'alert' ? `<span class="cw-warn">${esc(s.alert.short)}</span>` : ''}<span class="cw-src">City of Cape Town · Beach Alerts · ${esc(when)}</span><span class="cw-prov">${esc(prov)}</span></span><i data-lucide="chevron-right"></i></button>`);
 
     const rows = [['Rolling 365 days', 'The past 12 months', s.classes.rolling365], ['Summer', 'October to March', s.classes.summer], ['5 years', 'The preceding five years', s.classes.fiveYear]];
     $('cityBody').innerHTML = `
@@ -580,6 +564,8 @@ function renderCity() {
     $('cwChart').innerHTML = `<div class="cw-band" style="bottom:${pct(240)}%"></div>` + s.samples.map((p, i) => `<button type="button" class="cw-bar" data-i="${i}" aria-pressed="false" aria-label="${esc(`${longDate(p.date)}: ${fmtCount(p.count)} cfu per 100 ml, ${RESULT[p.result].short}`)}"><span class="num">${fmtCount(p.count)}</span><span class="b" style="height:${Math.max(pct(p.count) * .85, 3)}%;background:${RESULT[p.result].color}"></span></button>`).join('');
     selectSample(s.samples.length - 1);
 }
+// The row is only added to the screen of the spot it belongs to
+const currentShown = () => win.currentSpotId;
 function selectSample(i) {
     const p = STATES[current].samples[i]; if (!p) return;
     selected = i;
@@ -593,7 +579,7 @@ function showDetail(open, push = true) {
     if (open === detailOpen) return;
     detailOpen = open;
     if (open) spotScroll = win.scrollY;
-    $('spotView').hidden = open;
+    $('trendsSpotDetail').hidden = open;
     $('cityView').hidden = !open;
     if (open && push) history.pushState({ cwqDetail: true }, '');
     win.scrollTo({ top: open ? 0 : spotScroll, behavior: 'instant' });
@@ -615,8 +601,7 @@ function noteText() {
         : current === 'failed' ? 'Is this the right way to say SwimLoading could not retrieve results, as distinct from there being no newer result?'
         : current === 'stale' ? 'Is three weeks the right point for this label, and is the wording right?'
         : 'Is this the appropriate way to show this situation in one row?';
-    const hidden = s.alert ? ' While a City alert is active, the Swim Score is hidden on this spot.' : '';
-    return `<p>${spot.note}${hidden} Scroll inside the phone to see the rest of the screen.</p><p><strong>For discussion:</strong> ${q}</p>`;
+    return `<p>${spot.note} Scroll inside the phone to see the rest of the screen.</p><p><strong>For discussion:</strong> ${q}</p>`;
 }
 function refreshControls() {
     spotSwitch.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === spot.id)));
@@ -628,16 +613,17 @@ function refreshControls() {
 function revealRow() {
     const row = $('cityRow'); if (!row) return;
     const r = row.getBoundingClientRect();
-    if (r.bottom > win.innerHeight - 12 || r.top < 0) win.scrollTo({ top: win.scrollY + r.bottom - win.innerHeight + 40, behavior: 'smooth' });
+    if (r.bottom > win.innerHeight - 76 || r.top < 0) win.scrollTo({ top: win.scrollY + r.bottom - win.innerHeight + 96, behavior: 'smooth' });
 }
 function leaveDetail() { if (detailOpen) { showDetail(false, false); if (history.state && history.state.cwqDetail) history.replaceState(null, ''); } }
 
 spotSwitch.addEventListener('click', async e => {
     const b = e.target.closest('.chip'); if (!b || !doc) return;
     leaveDetail();
-    spot = SPOTS.find(s => s.id === b.dataset.id); source = 'community';
-    refreshControls(); renderCity(); win.scrollTo(0, 0);
-    await loadSpot(); drawAll();
+    spot = SPOTS.find(s => s.id === b.dataset.id);
+    if (CAPTURED[spot.id]) Object.assign(STATES.city, CAPTURED[spot.id]);
+    refreshControls(); win.scrollTo(0, 0);
+    await openSpot();
 });
 stateSwitch.addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b || !doc) return;
@@ -647,24 +633,22 @@ stateSwitch.addEventListener('click', e => {
 });
 
 frame.addEventListener('load', async () => {
-    if (!frame.contentDocument || !frame.contentDocument.getElementById('spotView')) return;
+    if (!frame.contentDocument || !frame.contentDocument.getElementById('cityView')) return;
     win = frame.contentWindow; doc = frame.contentDocument;
-    doc.addEventListener('click', async e => {
+    win.supabaseClient = appData;
+    doc.addEventListener('click', e => {
         if (e.target.closest('#cityRow')) return showDetail(true);
         if (e.target.closest('#cityBack')) return closeDetail();
         const bar = e.target.closest('.cw-bar'); if (bar) return selectSample(+bar.dataset.i);
         const t = e.target.closest('#cwToggle');
-        if (t) { const tb = $('cwTable'); tb.hidden = !tb.hidden; t.setAttribute('aria-expanded', String(!tb.hidden)); t.textContent = tb.hidden ? 'View as table' : 'Hide table'; return; }
-        const w = e.target.closest('[data-w]'); if (w) { windowDays = w.dataset.w; await loadSpot(); return; }
-        const src = e.target.closest('[data-s]'); if (src) { source = src.dataset.s; await loadSpot(); }
+        if (t) { const tb = $('cwTable'); tb.hidden = !tb.hidden; t.setAttribute('aria-expanded', String(!tb.hidden)); t.textContent = tb.hidden ? 'View as table' : 'Hide table'; }
     });
     doc.addEventListener('keydown', e => { if (e.key === 'Escape' && detailOpen) closeDetail(); });
-    renderCity(); drawAll();
-    await loadSpot(); drawAll();
+    await openSpot();
 });
 
 // Swimmer engagement: real SwimLoading activity, counted live from
-// temp_logs. Scope is named exactly: Big Bay itself, and the active sea spots
+// temp_logs. Scope is named exactly: Clifton 4th Beach, and the active sea spots
 // (OCEAN/LAGOON) in SwimLoading's Atlantic Seaboard and False Bay regions.
 // Nothing here is estimated; any failure shows "Unavailable".
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -690,12 +674,12 @@ async function loadEngagement() {
         const regionSpots = await sbAll('spots?active=eq.true&domain=in.(ATLANTIC,FALSE_BAY)&water_type=in.(OCEAN,LAGOON)&select=id,name&order=id.asc');
         if (!regionSpots.length) throw new Error('no spots');
         const names = Object.fromEntries(regionSpots.map(x => [x.id, x.name]));
-        const ids = [SPOT.id, ...regionSpots.map(x => x.id)];
+        const ids = [...new Set([CLIFTON, ...regionSpots.map(x => x.id)])];
         const since365 = Date.now() - 365 * 86400000;
         const since30 = Date.now() - 30 * 86400000;
         const logs = await sbAll(`temp_logs?spot_id=in.(${ids.join(',')})&created_at=gte.${encodeURIComponent(new Date(since365).toISOString())}&select=spot_id,user_id,created_at&order=created_at.asc,id.asc`);
 
-        const bb = logs.filter(l => l.spot_id === SPOT.id);
+        const bb = logs.filter(l => l.spot_id === CLIFTON);
         setEg(1, bb.length, `water temperatures logged by ${plural(new Set(bb.map(l => l.user_id)).size, 'swimmer', 'swimmers')}, last 12 months`);
 
         const region = logs.filter(l => names[l.spot_id]);
@@ -718,7 +702,7 @@ async function loadEngagement() {
     }
 }
 
-// Always opens on Big Bay with the captured City data.
+// Always opens on Clifton 4th Beach with the captured City data.
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 refreshControls();
 const phone = frame.parentElement;
