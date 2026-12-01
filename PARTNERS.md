@@ -116,7 +116,7 @@ message to him. No follow-up drafted.
 
 | Field | Value |
 |-------|-------|
-| **Status** | Active partner — hero page live. Performance Challenge dates confirmed by Dave 2026-07-29: **Aug 1 – Oct 31 2026**, US$1,349 prize (handset + 1-year Gold Membership + expert session) |
+| **Status** | Active partner — hero page live. Performance Challenge dates confirmed by Dave 2026-07-29: **Aug 1 – Oct 31 2026**, US$1,349 prize (handset + 1-year Gold Membership + expert session). **Challenge complete:** winner Peter Emslie (approved 2 Nov 2026); prize photo taken at the Sea Point Pavilion 1 Dec 2026; hero page updated to a winner recap the same day, session described as with Jaimie Fuller (per Dave) |
 | **Hero page** | `/partners/eolab` |
 | **Welcome card** | Yes — confirmed live on welcome.html (2026-07-29), badge flips from "Aug 2026" to "Live Now" automatically once the date window opens |
 | **Geography** | [UNCONFIRMED] |
@@ -124,7 +124,7 @@ message to him. No follow-up drafted.
 
 **What they offer members (per their hero page copy):**
 - eo SwimBETTER technique analysis — "used by Kyle Chalmers, 14 national federations, and 50+ NCAA colleges"
-- Prize giveaway mechanic: "Win one through SwimLoading"
+- Prize giveaway (Aug-Oct 2026) is over; the page now shows the winner. No new giveaway is agreed.
 
 **Outstanding actions:**
 - [ ] This entry was backfilled from the live hero page only (2026-07-19) — confirm full commercial terms, contact name, and geography with Dave before treating this section as complete.
