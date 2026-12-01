@@ -542,9 +542,61 @@ html.ui-v2 #history .view-title { font-size: var(--sl-fs-h1); font-weight: 700; 
 .v2-empty { display: flex; gap: var(--sl-s3); align-items: flex-start; padding: var(--sl-s5) var(--sl-s4); border: 1px dashed var(--sl-line-strong); border-radius: var(--sl-r-card); color: var(--sl-text); }
 .v2-empty > i, .v2-empty > svg { width: 22px; height: 22px; color: var(--sl-text-3); flex: none; }
 
-/* spot page extras */
-#v2SpotExtras { margin: 0 0 var(--sl-s4); }
-#v2SpotExtras .v2-btn-primary { margin-top: 0; }
+/* spot page: active hazards first, then #v2Spot (app-v2-spots.js) */
+#v2SpotExtras:not(:empty) { margin: 0 0 var(--sl-s4); }
+/* v1's selectors, chart, swim score and log list stay in the DOM for v1 code but are not shown */
+html.ui-v2 #trendsSpotDetail > .form-group,
+html.ui-v2 #trendsSpotDetail > .spot-trend-chart-container,
+html.ui-v2 #trendsSpotDetail > #mwlSensorBanner,
+html.ui-v2 #trendsSpotDetail > #spotScoreBanner,
+html.ui-v2 #trendsSpotDetail > .card-title,
+html.ui-v2 #trendsSpotDetail > #spotRecentLogs { display: none !important; }
+
+/* headline: data colour for the temperature comes from getDisplayTempColor() */
+.v2-sp-temp { font-size: 96px; font-weight: 800; line-height: 1; letter-spacing: -4px; color: var(--sl-cyan); font-variant-numeric: tabular-nums; }
+.v2-sp-temp.old { color: var(--sl-text-3); }
+.v2-sp-temp.none { font-size: 56px; letter-spacing: -1px; color: var(--sl-text-3); }
+.v2-sp-words { font-size: var(--sl-fs-title); font-weight: 700; margin-top: var(--sl-s2); color: var(--sl-text); }
+.v2-sp-when { font-size: var(--sl-fs-sub); color: var(--sl-text-2); margin-top: 2px; }
+.v2-sp-sensor .v2-link { display: inline-flex; align-items: center; min-height: var(--sl-tap); }
+.v2-sp-seen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--sl-s2); }
+.v2-sp-tag { font-size: var(--sl-fs-caption); font-weight: 700; padding: var(--sl-s1) 10px; border-radius: var(--sl-r-pill); border: 1px solid var(--sl-line-strong); color: var(--sl-text-2); }
+.v2-sp-tag.bad { border-color: var(--sl-danger-line); color: var(--sl-danger); }
+
+/* graph */
+.v2-sp-chart { margin-top: var(--sl-s6); }
+.v2-sp-charthead { display: flex; justify-content: space-between; gap: var(--sl-s3); font-size: var(--sl-fs-caption); color: var(--sl-text-2); font-variant-numeric: tabular-nums; }
+.v2-sp-chart svg { display: block; width: 100%; height: auto; margin-top: var(--sl-s2); touch-action: pan-y; }
+.v2-sp-chart text { font-size: 12px; fill: var(--sl-text-2); }
+.v2-sp-chart .grid { stroke: var(--sl-line); }
+.v2-sp-chart .area { fill: var(--sl-cyan); fill-opacity: 0.12; }
+.v2-sp-chart .line { fill: none; stroke: var(--sl-cyan); stroke-width: 2.5; stroke-linecap: round; }
+.v2-sp-chart .dot { fill: var(--sl-bg); stroke: var(--sl-cyan); stroke-width: 2; }
+.v2-sp-chart .dot.last { fill: var(--sl-cyan); }
+.v2-sp-chart .mark { stroke: var(--sl-text-2); opacity: 0; }
+.v2-sp-chart .markdot { fill: var(--sl-text); opacity: 0; }
+.v2-sp-chart svg.reading .mark { opacity: 0.5; }
+.v2-sp-chart svg.reading .markdot { opacity: 1; }
+
+/* actions: one primary; the hazard link is amber, red stays for danger */
+.v2-sp-log { margin-top: var(--sl-s6); }
+.v2-sp-hazard { display: flex; align-items: center; justify-content: center; gap: var(--sl-s2); width: 100%; min-height: var(--sl-tap); margin-top: var(--sl-s1); background: none; border: none; color: var(--sl-amber); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.v2-sp-hazard i, .v2-sp-hazard svg { width: 18px; height: 18px; }
+
+/* reports */
+.v2-sp-h { font-size: var(--sl-fs-body); font-weight: 700; margin: var(--sl-s5) 0 var(--sl-s1); }
+.v2-sp-row { display: flex; justify-content: space-between; align-items: center; gap: var(--sl-s3); padding: var(--sl-s3) 0; border-bottom: 1px solid var(--sl-line); }
+.v2-sp-row:last-child { border-bottom: none; }
+.v2-sp-rowtext { min-width: 0; flex: 1; }
+.v2-sp-rowwhen { font-size: var(--sl-fs-sub); font-weight: 600; }
+.v2-sp-rowwho { font-size: var(--sl-fs-caption); color: var(--sl-text-2); margin-top: 1px; }
+.v2-sp-note { font-size: var(--sl-fs-caption); font-style: italic; color: var(--sl-text-2); margin-top: var(--sl-s1); overflow-wrap: anywhere; }
+.v2-sp-own { display: flex; gap: var(--sl-s2); margin-top: var(--sl-s2); }
+.v2-sp-own button { min-height: var(--sl-tap); padding: 0 var(--sl-s4); border-radius: var(--sl-r-pill); border: 1px solid var(--sl-line-strong); background: none; color: var(--sl-text); font-family: inherit; font-size: var(--sl-fs-sub); font-weight: 600; cursor: pointer; }
+.v2-sp-own button.del { border-color: var(--sl-danger-line); color: var(--sl-danger); }
+.v2-sp-rowtemp { font-size: 18px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.v2-sp-more { display: block; width: 100%; min-height: var(--sl-tap); background: none; border: none; color: var(--sl-cyan); font-family: inherit; font-size: var(--sl-fs-sub); font-weight: 700; cursor: pointer; }
+.v2-sp-log:focus-visible, .v2-sp-hazard:focus-visible, .v2-sp-more:focus-visible, .v2-sp-own button:focus-visible { outline: 2px solid var(--sl-cyan); outline-offset: 2px; }
 .v2-hazard-info { background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.3); }
 .v2-hazard-info > i, .v2-hazard-info > svg { color: var(--sl-cyan); }
 .v2-hazard-info .v2-tag { background: var(--sl-cyan); color: var(--sl-on-cyan); }
