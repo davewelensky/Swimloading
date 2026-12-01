@@ -182,25 +182,12 @@
       }
     },
     {
-      "src": "^/pricing-clubs-za$",
-      "dest": "/pricing-clubs-za.html",
+      "src": "^/pricing-clubs(-(za|uk|aus))?(\\.html)?$",
       "headers": {
+        "Location": "/for-clubs",
         "Cache-Control": "no-cache, no-store, must-revalidate"
-      }
-    },
-    {
-      "src": "^/pricing-clubs-(uk|aus)$",
-      "dest": "/pricing-clubs-za.html",
-      "headers": {
-        "Cache-Control": "no-cache, no-store, must-revalidate"
-      }
-    },
-    {
-      "src": "^/pricing-clubs$",
-      "dest": "/pricing-clubs-za.html",
-      "headers": {
-        "Cache-Control": "no-cache, no-store, must-revalidate"
-      }
+      },
+      "status": 302
     },
     {
       "src": "^/for-clubs$",

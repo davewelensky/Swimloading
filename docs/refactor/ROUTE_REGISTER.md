@@ -13,8 +13,8 @@ Action legend: `KEEP_PUBLIC` / `KEEP_AUTHENTICATED` / `KEEP_ADMIN_ONLY` /
 | URL | Source file | Public/Internal | Auth | Sitemap | Action |
 |---|---|---|---|---|---|
 | `/` | `welcome.html` | Public | None | Yes | KEEP_PUBLIC |
-| `/pricing` | `pricing.html` | Public | None | — | KEEP_PUBLIC |
-| `/pricing-clubs-za`, `/pricing-clubs-uk`, `/pricing-clubs-aus`, `/pricing-clubs` | `pricing-clubs-za.html` (UK/AUS/bare alias to same file) | Public | None | — | KEEP_PUBLIC — verify UK/AUS aliasing to a ZA-named file is intentional (INVESTIGATE naming only) |
+| `/pricing` | `pricing.html` | Redirect 302 to `/` | None | — | PARKED 1 Dec 2026, file kept |
+| `/pricing-clubs-za`, `/pricing-clubs-uk`, `/pricing-clubs-aus`, `/pricing-clubs` | `pricing-clubs-za.html` | Redirect 302 to `/for-clubs` | None | — | PARKED 1 Dec 2026, file kept |
 | `/landing` | `landing.html` | Public | None | — | KEEP_PUBLIC |
 | `/campaign` | `campaign.html` | Public | None | — | KEEP_PUBLIC |
 | `/pro` | `pro.html` | Public | None | — | KEEP_PUBLIC |

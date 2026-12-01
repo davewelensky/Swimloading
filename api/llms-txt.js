@@ -98,7 +98,6 @@ ${(routes || []).slice(0, 15).map((r) => `- [${r.name}](${SITE}/swims/${r.slug})
 ## About
 
 - [SwimLoading](${SITE}/): what the platform does and who it is for.
-- [Pricing](${SITE}/pricing)
 
 ## Notes for machine readers
 
