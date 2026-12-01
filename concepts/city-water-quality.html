@@ -16,367 +16,79 @@
     <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
 
     <style>
-        :root {
-            --bg: #080f1a;
-            --bg-card: #0d1728;
-            --bg-card2: #111c30;
-            --cyan: #38bdf8;
-            --cyan-deep: #0284c7;
-            --text: #f1f5f9;
-            --text-sec: #94a3b8;
-            --text-dim: #64748b;
-            --border: rgba(255,255,255,0.07);
-            --border-cyan: rgba(56,189,248,0.18);
-            --green: #10b981;
-            --amber: #f59e0b;
-            --danger: #ef4444;
-            --none: #64748b;
-            --r: 16px;
+        :root { --bg:#080f1a; --bg-card:#0d1728; --cyan:#38bdf8; --text:#f1f5f9; --text-sec:#94a3b8; --text-dim:#64748b; --border:rgba(255,255,255,0.07); --border-cyan:rgba(56,189,248,0.18); --green:#10b981; --none:#64748b; }
+        * { box-sizing:border-box; margin:0; padding:0; }
+        html { -webkit-text-size-adjust:100%; }
+        body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; font-size:16px; line-height:1.5; -webkit-font-smoothing:antialiased; overflow-x:hidden; }
+        body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:9999; background:radial-gradient(18px circle at var(--mouse-x,-999px) var(--mouse-y,-999px),rgba(56,189,248,0.55),transparent 100%), radial-gradient(500px circle at var(--mouse-x,-999px) var(--mouse-y,-999px),rgba(56,189,248,0.07),transparent 70%); }
+        a { color:var(--cyan); }
+        i[data-lucide], svg.lucide { width:16px; height:16px; stroke-width:2; flex-shrink:0; }
+        .num { font-variant-numeric:tabular-nums; }
+        .nav { position:sticky; top:0; z-index:100; background:rgba(8,15,26,0.92); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); }
+        .nav-inner { max-width:1040px; margin:0 auto; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+        .nav-logo { display:flex; align-items:center; gap:7px; text-decoration:none; font-size:20px; font-weight:800; letter-spacing:-0.5px; background:linear-gradient(135deg,#38bdf8 0%,#0ea5e9 50%,#0284c7 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+        .nav-logo img { height:22px; width:auto; }
+        .nav-tag { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text-sec); border:1px solid var(--border); border-radius:50px; padding:5px 12px; white-space:nowrap; }
+        .wrap { max-width:1040px; margin:0 auto; padding:0 16px; }
+
+        .stage { display:grid; grid-template-columns:390px minmax(0,1fr); grid-template-areas:"phone intro" "phone spots" "phone scen" "phone note"; grid-template-rows:auto auto auto 1fr; column-gap:44px; padding-top:24px; }
+        .s-intro { grid-area:intro; }
+        .s-spots { grid-area:spots; margin-top:22px; }
+        .s-phone { grid-area:phone; }
+        .s-scen { grid-area:scen; margin-top:20px; }
+        .s-note { grid-area:note; margin-top:20px; align-self:start; }
+        h1 { font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:38px; letter-spacing:.5px; line-height:1; }
+        .lead { color:var(--text-sec); font-size:15px; margin-top:10px; line-height:1.55; }
+        .lead strong { color:var(--text); font-weight:600; }
+        .poc-note { font-size:12px; color:var(--text-dim); margin-top:10px; line-height:1.5; }
+        .label { font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--text-dim); margin-bottom:8px; }
+        .chips { display:flex; flex-wrap:wrap; gap:8px; }
+        .chip { display:inline-flex; flex-direction:column; align-items:flex-start; justify-content:center; min-height:44px; padding:7px 16px; border-radius:50px; border:1px solid rgba(255,255,255,0.14); background:transparent; color:var(--text-sec); font:600 13px 'DM Sans',sans-serif; cursor:pointer; text-align:left; line-height:1.3; }
+        .chip small { font-weight:500; font-size:11px; opacity:.8; }
+        .chip:hover { color:var(--text); border-color:rgba(56,189,248,0.4); }
+        .chip[aria-checked="true"] { background:var(--cyan); border-color:var(--cyan); color:#080f1a; }
+        .chip.state { flex-direction:row; align-items:center; gap:7px; }
+        .chip .sw { width:9px; height:9px; border-radius:50%; }
+        .chip.sim { border-style:dashed; }
+        .chip.sim[aria-checked="true"] { border-style:solid; }
+        .phone { width:100%; max-width:390px; height:min(800px, calc(100vh - 100px)); min-height:640px; margin:0 auto; border:1px solid rgba(255,255,255,0.14); border-radius:30px; overflow:hidden; background:#0a1628; box-shadow:0 24px 70px rgba(0,0,0,0.45); }
+        .phone iframe { width:390px; height:100%; border:0; display:block; transform-origin:0 0; }
+        .s-note { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:14px 16px; }
+        .s-note p { font-size:14px; color:var(--text-sec); line-height:1.5; }
+        .s-note p + p { margin-top:10px; padding-top:10px; border-top:1px solid var(--border); }
+        .s-note strong { color:var(--text); }
+
+        .block { margin-top:44px; }
+        .block h2 { font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:34px; letter-spacing:.5px; line-height:1; }
+        .rules { list-style:none; margin-top:14px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+        .rules li { display:flex; gap:10px; align-items:flex-start; font-size:14px; line-height:1.45; background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:12px 14px; }
+        .rules li svg { color:var(--green); margin-top:2px; }
+        .engage { margin-top:44px; }
+        .engage h2 { font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:34px; letter-spacing:.5px; line-height:1; }
+        .how-lead { color:var(--text-sec); font-size:15px; margin-top:8px; }
+        .engage-scale { font-size:15px; margin-top:10px; }
+        .engage-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:16px; }
+        .eg { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:16px; min-width:0; }
+        .eg-k { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text-sec); line-height:1.3; }
+        .eg-v { font-family:'Bebas Neue',sans-serif; font-size:40px; line-height:1; color:var(--cyan); margin-top:8px; }
+        .eg-d { font-size:13px; color:var(--text-sec); margin-top:4px; line-height:1.4; }
+        .engage-note { font-size:12px; color:var(--text-dim); margin-top:10px; }
+        footer { border-top:1px solid var(--border); margin-top:36px; padding:22px 0 40px; font-size:12px; color:var(--text-dim); line-height:1.6; }
+
+        @media (max-width:860px) {
+            .stage { grid-template-columns:minmax(0,1fr); grid-template-areas:"intro" "spots" "phone" "scen" "note"; grid-template-rows:none; padding-top:18px; }
+            .s-spots, .s-phone { margin-top:16px; }
+            .s-spots .chips { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+            .s-spots .chip { flex-shrink:0; }
+            .phone { height:78vh; min-height:620px; border-radius:22px; }
+            .rules { grid-template-columns:1fr; }
+            .engage-grid { grid-template-columns:repeat(2,1fr); gap:8px; }
+            h1 { font-size:32px; }
+            .nav-inner { gap:8px; }
+            .nav-logo { font-size:17px; }
+            .nav-logo img { height:18px; }
+            .nav-tag { font-size:10px; letter-spacing:.03em; padding:4px 9px; }
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        html { -webkit-text-size-adjust: 100%; }
-        body {
-            background: var(--bg);
-            color: var(--text);
-            font-family: 'DM Sans', sans-serif;
-            font-size: 16px;
-            line-height: 1.5;
-            -webkit-font-smoothing: antialiased;
-            overflow-x: hidden;
-        }
-        body::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 9999;
-            background:
-                radial-gradient(18px circle at var(--mouse-x, -999px) var(--mouse-y, -999px),
-                    rgba(56, 189, 248, 0.55), transparent 100%),
-                radial-gradient(500px circle at var(--mouse-x, -999px) var(--mouse-y, -999px),
-                    rgba(56, 189, 248, 0.07), transparent 70%);
-        }
-        a { color: var(--cyan); }
-        .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
-        .num { font-variant-numeric: tabular-nums; }
-        i[data-lucide], svg.lucide { width: 16px; height: 16px; stroke-width: 2; flex-shrink: 0; }
-
-        /* ── Nav ── */
-        .nav { position: sticky; top: 0; z-index: 100; background: rgba(8,15,26,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
-        .nav-inner { max-width: 1120px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-        .nav-logo { display: flex; align-items: center; gap: 7px; text-decoration: none; font-size: 20px; font-weight: 800; letter-spacing: -0.5px; background: linear-gradient(135deg,#38bdf8 0%,#0ea5e9 50%,#0284c7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-        .nav-logo img { height: 22px; width: auto; }
-        .nav-tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-sec); border: 1px solid var(--border); border-radius: 50px; padding: 5px 12px; white-space: nowrap; }
-
-        /* ── Presenter bar ── */
-        .poc-bar { background: linear-gradient(135deg, rgba(56,189,248,0.08), rgba(2,132,199,0.04)); border-bottom: 1px solid var(--border-cyan); padding: 14px 0 16px; }
-        .poc-kicker { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-sec); margin-bottom: 10px; }
-        .poc-kicker strong { color: var(--text); font-weight: 700; }
-        .poc-kicker svg { color: var(--cyan); flex-shrink: 0; }
-        .poc-label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px; }
-        .state-switch { display: flex; flex-wrap: wrap; gap: 8px; }
-        .state-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border-radius: 50px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: var(--text-sec); font: 600 13px 'DM Sans', sans-serif; cursor: pointer; transition: all .15s; }
-        .state-btn:hover { color: var(--text); border-color: rgba(56,189,248,0.4); }
-        .state-btn[aria-checked="true"] { background: var(--cyan); border-color: var(--cyan); color: #080f1a; }
-        .state-btn .sw { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-        .state-btn.sim { border-style: dashed; }
-        .state-btn.sim[aria-checked="true"] { border-style: solid; }
-        .switch-sep { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); padding: 0 4px 0 12px; border-left: 1px solid rgba(255,255,255,0.12); min-height: 40px; }
-        .lt-class.na { color: var(--text-dim); font-size: 12px; letter-spacing: .04em; text-transform: none; font-weight: 600; }
-
-        /* ── Spot header ── */
-        .crumb { font-size: 13px; color: var(--text-dim); padding: 18px 0 6px; }
-        .crumb a { color: var(--text-dim); text-decoration: none; }
-        .crumb a:hover { color: var(--text-sec); }
-        h1.spot { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 56px; line-height: .95; letter-spacing: .5px; }
-        .spot-sub { color: var(--text-sec); font-size: 14px; margin-top: 6px; }
-
-        /* ── Cards ── */
-        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; margin-top: 18px; }
-
-        /* Today's conditions */
-        .cond-src { font-size: 12px; color: var(--text-dim); margin-top: 12px; line-height: 1.45; }
-
-        /* City block */
-        .stamp { display: none; align-items: center; gap: 7px; margin-top: 14px; padding: 9px 12px; border-radius: 10px; background: rgba(245,158,11,0.08); border: 1px dashed rgba(245,158,11,0.45); color: #fbbf24; font-size: 13px; font-weight: 600; line-height: 1.35; }
-        .stamp.on { display: flex; }
-
-        .latest { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 4px; }
-        .stale-note { font-size: 13px; color: var(--text-sec); line-height: 1.45; }
-
-        /* Recent samples strip */
-        .strip { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); padding-top: 6px; }
-        .strip::before { content: ''; position: absolute; left: 6.25%; right: 6.25%; top: 21px; height: 2px; background: rgba(255,255,255,0.08); border-radius: 2px; }
-        .tip.on { opacity: 1; }
-        .tip .t-dim { color: var(--text-sec); }
-        .table-toggle { margin-top: 12px; background: transparent; border: 1px solid rgba(255,255,255,0.15); color: var(--text-sec); border-radius: 50px; padding: 8px 14px; min-height: 36px; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-        .table-toggle:hover { color: var(--text); border-color: rgba(56,189,248,0.4); }
-        table.samples { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
-        table.samples th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); padding: 6px 8px; border-bottom: 1px solid var(--border); }
-        table.samples td { padding: 8px; border-bottom: 1px solid var(--border); }
-        table.samples td.r { text-align: right; }
-        table.samples th.r { text-align: right; }
-
-        /* Long-term */
-        .lt { display: grid; gap: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-        .lt-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: var(--bg-card2); }
-        .lt-row + .lt-row { border-top: 1px solid var(--border); }
-        .lt-name { font-size: 15px; color: var(--text); font-weight: 600; }
-        .lt-name small { display: block; font-size: 12px; color: var(--text-dim); font-weight: 400; }
-        .lt-class { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
-        .lt-class .sq { width: 10px; height: 10px; border-radius: 50%; }
-
-        /* Alert */
-        .alert { display: none; gap: 12px; margin-top: 18px; padding: 14px 16px; border-radius: 12px; background: rgba(240,99,99,0.09); border: 1px solid rgba(240,99,99,0.5); }
-        .alert.on { display: flex; }
-        .alert > svg { color: var(--danger); width: 22px; height: 22px; margin-top: 1px; }
-        .alert-title { font-weight: 800; color: #fca5a5; font-size: 15px; }
-        .alert-body { font-size: 14px; color: var(--text); margin-top: 3px; line-height: 1.45; }
-        .alert-meta { font-size: 12px; color: var(--text-sec); margin-top: 6px; }
-
-        .source { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-        .source-text { font-size: 13px; color: var(--text-sec); line-height: 1.45; }
-        .source-text strong { color: var(--text); font-weight: 600; }
-        .btn-ghost { display: inline-flex; align-items: center; gap: 8px; background: transparent; border: 1px solid rgba(255,255,255,0.15); color: var(--text); border-radius: 50px; font-weight: 700; font-size: 14px; padding: 11px 20px; text-decoration: none; min-height: 44px; }
-        .btn-ghost:hover { border-color: rgba(56,189,248,0.5); color: var(--cyan); }
-
-        /* How it works */
-        .how { margin: 34px 0 10px; }
-        .how h2 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 34px; letter-spacing: .5px; line-height: 1; }
-        .how-lead { color: var(--text-sec); font-size: 15px; margin-top: 8px; }
-        .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
-        .step { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
-        .step-n { font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: var(--cyan); line-height: 1; }
-        .step-t { font-weight: 700; margin-top: 6px; font-size: 15px; }
-        .step-d { font-size: 13px; color: var(--text-sec); margin-top: 4px; line-height: 1.45; }
-        .rules { list-style: none; margin-top: 14px; display: grid; gap: 8px; }
-        .rules li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--text); line-height: 1.45; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
-        .rules li svg { color: var(--green); margin-top: 2px; }
-        .engage { margin: 34px 0 0; }
-        .engage h2 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 34px; letter-spacing: .5px; line-height: 1; }
-        .engage-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
-        .eg { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; min-width: 0; }
-        .eg-k { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-sec); line-height: 1.3; }
-        .eg-v { font-family: 'Bebas Neue', sans-serif; font-size: 40px; line-height: 1; color: var(--cyan); margin-top: 8px; }
-        .eg-d { font-size: 13px; color: var(--text-sec); margin-top: 4px; line-height: 1.4; }
-        .engage-note { font-size: 12px; color: var(--text-dim); margin-top: 10px; line-height: 1.5; }
-        .engage-scale { font-size: 15px; color: var(--text); margin-top: 10px; }
-        .principle { margin: 28px 0 0; padding-left: 14px; border-left: 2px solid var(--border-cyan); font-size: 15px; color: var(--text-sec); line-height: 1.55; }
-
-        footer { border-top: 1px solid var(--border); margin-top: 36px; padding: 22px 0 40px; font-size: 12px; color: var(--text-dim); line-height: 1.6; }
-
-        /* ── Demo view toggle (nav) ── */
-        .nav-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
-        .demo-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 12px; border-radius: 50px; border: 1px solid rgba(56,189,248,0.4); background: transparent; color: var(--cyan); font: 700 12px 'DM Sans', sans-serif; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
-        .demo-btn:hover { background: rgba(56,189,248,0.1); }
-        .demo-btn[aria-pressed="true"] { background: var(--cyan); color: #080f1a; border-color: var(--cyan); }
-
-        /* ── Intro: how this would work in SwimLoading ── */
-        /* Explainer bands use more of a laptop screen than the 760px spot
-           page, so the intro stays short and Big Bay stays near the fold. */
-        .wrap-wide { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
-        .intro { padding-top: 18px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: "head why" "journey journey"; column-gap: 28px; }
-        .intro-head { grid-area: head; }
-        .intro .why { grid-area: why; margin-top: 0; }
-        .intro .journey { grid-area: journey; }
-        .intro .why-grid { grid-template-columns: 1fr; gap: 6px; }
-        .intro .why-i { padding: 9px 12px; }
-        .intro-kicker { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); }
-        .intro h2 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 34px; letter-spacing: .5px; line-height: 1; margin-top: 4px; }
-        .intro-lead { color: var(--text-sec); font-size: 15px; margin-top: 8px; line-height: 1.5; }
-        .intro-lead strong { color: var(--text); font-weight: 600; }
-        .journey { list-style: none; display: grid; grid-template-columns: 1fr auto 1fr auto 1.25fr auto 1fr; align-items: stretch; margin-top: 14px; }
-        .j-step { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; min-width: 0; }
-        .j-step.proposed { border-color: rgba(56,189,248,0.55); background: rgba(56,189,248,0.07); }
-        .j-tag { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
-        .j-step.proposed .j-tag { color: var(--cyan); }
-        .j-t { font-size: 13px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--text); margin-top: 3px; line-height: 1.25; }
-        .j-d { font-size: 12px; color: var(--text-sec); margin-top: 3px; line-height: 1.35; }
-        .j-d a { font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
-        .j-d a svg { width: 12px; height: 12px; }
-        .j-arrow { display: flex; align-items: center; justify-content: center; color: var(--text-dim); padding: 0 4px; }
-        .j-arrow svg { width: 14px; height: 14px; }
-        .why { margin-top: 16px; }
-        .why-k { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-sec); }
-        .why-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
-        .why-i { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border); min-width: 0; }
-        .why-i > svg { color: var(--cyan); margin-top: 2px; }
-        .why-t { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
-        .why-d { font-size: 13px; color: var(--text-sec); margin-top: 2px; line-height: 1.4; }
-
-        /* ── Scenario bar ── */
-        .scen-bar { margin-top: 18px; padding: 12px 0 14px; }
-        .scen-bar .poc-label { margin-bottom: 4px; }
-        .scen-sub { font-size: 13px; color: var(--text-sec); margin: 0 0 10px; line-height: 1.45; }
-
-        /* ── Representative location page frame ── */
-        .frame { scroll-margin-top: 64px; margin-top: 16px; border: 1px solid var(--border); border-radius: 22px; padding: 0 20px 22px; background: rgba(255,255,255,0.012); }
-        .frame-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 -20px; padding: 9px 20px; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); }
-        .frame-label svg { width: 15px; height: 15px; }
-        .frame-label span.dim { color: var(--text-dim); font-weight: 700; }
-
-        /* ── Provenance and discussion inside the City block ── */
-        .prov { display: none; align-items: flex-start; gap: 8px; margin-top: 14px; padding: 9px 12px; border-radius: 10px; background: rgba(56,189,248,0.06); border: 1px solid rgba(56,189,248,0.3); color: var(--text-sec); font-size: 13px; line-height: 1.4; }
-        .prov.on { display: flex; }
-        .prov svg { color: var(--cyan); margin-top: 1px; }
-        .prov strong { color: var(--text); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; font-size: 12px; }
-        .stamp strong { letter-spacing: .06em; text-transform: uppercase; font-size: 12px; font-weight: 800; }
-        .discuss { margin-top: 18px; padding: 12px 14px; border-radius: 12px; border: 1px dashed rgba(56,189,248,0.5); background: rgba(56,189,248,0.04); }
-        .discuss-k { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); }
-        .discuss-q { font-size: 14px; color: var(--text); margin-top: 5px; line-height: 1.45; }
-        .source-link { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
-        .source-hint { font-size: 11px; color: var(--text-dim); }
-        .wq.swap { animation: swapIn .22s ease-out; }
-        @keyframes swapIn { from { opacity: .35; } to { opacity: 1; } }
-        @media (prefers-reduced-motion: reduce) { .wq.swap, }
-
-        /* City water-quality strip */
-        .wq { --wq: var(--green); margin-top: 26px; padding: 16px 0 2px; border-top: 1px solid var(--border); transition: background .2s; }
-        .wq.boxed { border-top: 0; border-radius: 16px; padding: 14px 14px 4px; margin-top: 24px; }
-        .wq.sim { border: 1px dashed rgba(245,158,11,0.6); }
-        .wq.is-alert { background: rgba(240,99,99,0.08); }
-        .wq.is-alert:not(.sim) { border: 1px solid rgba(240,99,99,0.45); }
-        .wq-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
-        .wq-k { white-space: nowrap; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-sec); }
-        .wq-prov { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
-        .wq-prov.sim { color: #fbbf24; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; border: 1px dashed rgba(245,158,11,0.6); border-radius: 50px; padding: 3px 8px; }
-        .wq-state, .d-state { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--wq); font-size: 18px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; line-height: 1.2; }
-        .st-ic { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--wq); }
-        .st-ic svg { width: 16px; height: 16px; stroke-width: 3; color: #080f1a; }
-        .st-ic.hollow { background: transparent; border: 2px solid var(--wq); }
-        .st-ic.hollow svg { color: var(--wq); stroke-width: 2.5; }
-        .wq-alert { font-size: 14px; color: var(--text); margin-top: 6px; line-height: 1.4; }
-        .marks { display: flex; justify-content: space-between; align-items: center; max-width: 340px; margin: 14px 0 6px; transition: opacity .2s; }
-        .marks.dim { opacity: .35; }
-        .mk { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 50%; }
-        .mk:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
-        .mk .d { width: 14px; height: 14px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; transition: transform .12s; }
-        .mk.fail .d { width: 20px; height: 20px; }
-        .mk .d svg { width: 13px; height: 13px; stroke-width: 3.2; color: #080f1a; }
-        .mk.newest .d { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px rgba(241,245,249,0.7); }
-        .mk:hover .d { transform: scale(1.2); }
-        .wq-line { font-size: 14px; color: var(--text-sec); line-height: 1.4; }
-        .wq-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 13px; color: var(--text-dim); }
-        .wq-more { display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; color: var(--cyan); font: 700 14px 'DM Sans', sans-serif; min-height: 44px; padding: 0 0 0 12px; cursor: pointer; }
-        .wq-more svg { width: 16px; height: 16px; }
-        .cond-src { font-size: 11px; color: var(--text-dim); margin-top: 14px; line-height: 1.45; }
-
-        /* Water-quality detail layer */
-        .d-state { font-size: 20px; margin-top: 22px; }
-        .d-prov { font-size: 13px; color: var(--text-sec); margin-top: 8px; line-height: 1.45; }
-        .d-prov strong { color: var(--text); }
-        .d-prov.sim { color: #fbbf24; }
-        .d-prov.sim strong { color: #fbbf24; letter-spacing: .06em; text-transform: uppercase; font-size: 12px; }
-        .d-sec { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--text-sec); margin: 24px 0 8px; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-        .d-sec-note { font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-dim); font-size: 12px; }
-        .d-latest { display: flex; align-items: flex-end; gap: 10px; }
-        .d-count { font-family: 'Bebas Neue', sans-serif; font-size: 64px; line-height: .85; color: var(--text); }
-        .d-unit { font-size: 12px; color: var(--text-sec); line-height: 1.25; padding-bottom: 4px; }
-        .d-date { font-size: 14px; color: var(--text); margin-top: 8px; }
-        .chart { --h: 150px; position: relative; height: var(--h); display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; align-items: end; border-bottom: 1px solid rgba(255,255,255,0.12); }
-        .chart .band { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed rgba(255,181,42,0.85); pointer-events: none; }
-        .bar { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 6px 6px 0 0; min-width: 0; }
-        .bar:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-        .bar .v { font-size: 11px; font-weight: 700; color: var(--text-sec); margin-bottom: 3px; white-space: nowrap; }
-        .bar .b { width: 100%; max-width: 30px; border-radius: 5px 5px 0 0; opacity: .75; transition: opacity .12s; }
-        .bar[aria-pressed="true"] .b, .bar:hover .b { opacity: 1; }
-        .bar[aria-pressed="true"] .v { color: var(--text); }
-        .chart-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-top: 5px; }
-        .chart-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 11px; color: var(--text-dim); margin-top: 8px; line-height: 1.4; }
-        .band-key { display: inline-block; width: 14px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 1px dashed rgba(255,181,42,0.85); }
-        .readout { font-size: 14px; color: var(--text); margin-top: 10px; min-height: 21px; }
-        .readout .t-dim { color: var(--text-sec); }
-        .about { margin-top: 20px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-        .about summary { list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 48px; cursor: pointer; font-size: 14px; font-weight: 700; color: var(--text); }
-        .about summary::-webkit-details-marker { display: none; }
-        .about[open] summary svg { transform: rotate(180deg); }
-        .about p { font-size: 14px; color: var(--text-sec); line-height: 1.5; margin-bottom: 10px; }
-
-        /* ── The live Big Bay page, reproduced (styles mirror /spots/big-bay) ── */
-        .real { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; --r-bg: #0a1628; --r-card: #1e293b; --r-muted: #94a3b8; --r-subtle: #475569; --r-ocean: #38bdf8; background: var(--r-bg); border-radius: 14px; overflow: hidden; margin-top: 14px; }
-        .r-crumb { font-size: 13px; color: var(--r-subtle); padding: 10px 20px; }
-        .r-crumb a { color: var(--r-subtle); text-decoration: none; }
-        .r-hero { display: flex; align-items: center; gap: 32px; padding: 32px 20px 28px; background: linear-gradient(135deg,#0d1f38 0%,#0a1628 60%,rgba(2,132,199,0.08) 100%); border-top: 1px solid rgba(56,189,248,0.15); border-bottom: 1px solid rgba(56,189,248,0.15); }
-        .r-hero-text { flex: 1; min-width: 0; }
-        .r-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25); border-radius: 100px; padding: 6px 16px; font-size: 12px; font-weight: 600; color: var(--r-ocean); margin-bottom: 16px; }
-        .r-dot { width: 7px; height: 7px; background: var(--r-ocean); border-radius: 50%; flex-shrink: 0; }
-        .r-h1 { font-size: 32px; font-weight: 800; line-height: 1.15; margin-bottom: 20px; color: var(--text); }
-        .r-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--r-muted); margin-bottom: 2px; }
-        .r-temp { font-size: 72px; font-weight: 900; color: var(--r-ocean); line-height: 1; text-shadow: 0 0 50px rgba(56,189,248,0.4); margin-bottom: 8px; }
-        .r-temp.na { font-size: 40px; color: var(--r-subtle); text-shadow: none; }
-        .r-meta { font-size: 13px; color: var(--r-subtle); margin-bottom: 10px; }
-        .r-btn { display: inline-block; background: var(--r-ocean); color: #0a1628; padding: 12px 24px; border-radius: 10px; font-weight: 700; font-size: 15px; text-decoration: none; margin-top: 16px; }
-        .r-phone { flex-shrink: 0; width: 160px; border-radius: 24px; overflow: hidden; border: 2px solid rgba(56,189,248,0.2); box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
-        .r-phone img { width: 100%; display: block; }
-        .r-body { padding: 8px 20px 24px; }
-        .r-body section { margin: 28px 0; }
-        .r-h2 { font-size: 18px; font-weight: 700; margin: 0 0 14px; color: var(--text); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .r-none { color: var(--r-muted); font-size: 15px; padding: 8px 0; }
-        .r-rest { font-size: 13px; color: var(--r-subtle); border-top: 1px solid rgba(255,255,255,0.06); padding-top: 14px; }
-        .proposed-pill { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--cyan); border: 1px solid rgba(56,189,248,0.55); background: rgba(56,189,248,0.07); border-radius: 50px; padding: 3px 9px; }
-        body.demo .proposed-pill { display: none; }
-        .real .wq { margin-top: 0; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--r-card); }
-        .real .wq.sim { border: 1px dashed rgba(245,158,11,0.6); }
-        .real .wq.is-alert:not(.sim) { border: 1px solid rgba(240,99,99,0.45); }
-        .real .d-state { margin-top: 6px; }
-        .r-topbar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid rgba(56,189,248,0.15); background: rgba(10,22,40,0.95); }
-        .r-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px 0 6px; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; background: rgba(255,255,255,0.04); color: var(--text); font: 600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; }
-        .r-back:hover { border-color: rgba(56,189,248,0.4); color: var(--cyan); }
-        .r-back:focus-visible, .real .wq-more:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-        .r-topbar-t { font-size: 16px; font-weight: 700; color: var(--text); }
-        .r-topbar .proposed-pill { margin-left: auto; }
-        .r-detail { padding-top: 16px; }
-        .real .r-detail .about { margin-top: 20px; }
-        .real .d-count { font-family: inherit; font-weight: 800; font-size: 44px; line-height: 1; }
-        .real .alert { margin-top: 0; margin-bottom: 8px; }
-        .alert-dot { width: 14px; height: 14px; border-radius: 50%; background: #F06363; flex-shrink: 0; margin-top: 3px; }
-        .real .lt { border: 0; border-radius: 0; }
-        .real .lt-row { background: none; padding: 11px 0; }
-        @media (max-width: 640px) { .r-hero { flex-direction: column; align-items: flex-start; } .r-phone { display: none; } .r-temp { font-size: 60px; } .r-h1 { font-size: 26px; } }
-
-        /* ── Demo view: only the swimmer-facing Big Bay page ── */
-        body.demo .explainer { display: none !important; }
-        body.demo .frame { border-color: transparent; background: none; padding: 0; }
-
-        @media (max-width: 900px) {
-            .intro { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "journey" "why"; }
-            .intro .why { margin-top: 16px; }
-            .intro .why-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        }
-        @media (max-width: 760px) {
-            .intro .why-grid { grid-template-columns: 1fr; gap: 8px; }
-            .journey { grid-template-columns: 1fr; }
-            .j-arrow { padding: 3px 0; transform: rotate(90deg); }
-            .why-grid { grid-template-columns: 1fr; gap: 8px; }
-        }
-
-        @media (max-width: 560px) {
-            h1.spot { font-size: 46px; }
-            .card { padding: 16px; }
-            .steps { grid-template-columns: 1fr; }
-            .engage-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-            .eg { padding: 14px 12px; }
-            .eg-v { font-size: 34px; }
-            .switch-sep { flex-basis: 100%; border-left: 0; padding: 4px 0 0; min-height: 0; }
-            .nav-tag-full { display: none; }
-            .frame { border: 0; background: none; padding: 0; }
-            .frame-label { margin: 0; padding: 10px 0; }
-            .source-link { align-items: flex-start; }
-            .intro h2 { font-size: 30px; }
-        }
-        @media (max-width: 560px) {
-            .nav-inner { gap: 8px; }
-            .nav-logo { font-size: 18px; }
-            .nav-logo img { height: 20px; }
-            .nav-tag { font-size: 11px; padding: 4px 10px; }
-            .demo-btn { padding: 6px 9px; }
-            /* Icon only on phones; the label stays for screen readers. */
-            .demo-btn .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-        }
-        @media (min-width: 561px) { .nav-tag-short { display: none; } }
-        .nav-tag-xs { display: none; }
-        @media (max-width: 420px) { .nav-tag-short { display: none; } .nav-tag-xs { display: inline; } }
-        @media (max-width: 340px) { .nav-logo { font-size: 16px; } .nav-logo img { height: 17px; } .nav-inner { padding-left: 12px; padding-right: 12px; } }
     </style>
 </head>
 <body>
@@ -384,186 +96,51 @@
 <nav class="nav">
     <div class="nav-inner">
         <a href="https://swimloading.com" class="nav-logo"><img src="/icons/logo-wave.png" alt="">SwimLoading</a>
-        <div class="nav-right">
-            <span class="nav-tag"><span class="nav-tag-full">Proof of concept for discussion</span><span class="nav-tag-short">Proof of concept</span><span class="nav-tag-xs">POC</span></span>
-            <!-- Demo view hides the explanatory material (everything marked
-                 .explainer) and leaves only the swimmer-facing Big Bay page.
-                 The provenance line and simulation stamp stay visible. -->
-            <button class="demo-btn" id="demoBtn" aria-pressed="false" title="Show only what a swimmer would see"><i data-lucide="monitor"></i><span class="lbl">Demo view</span></button>
-        </div>
+        <span class="nav-tag">Proof of concept</span>
     </div>
 </nav>
 
-<section class="poc-bar explainer">
-    <div class="wrap-wide">
-        <div class="poc-kicker" style="margin-bottom:0"><i data-lucide="presentation"></i><span><strong>Proof of concept</strong> prepared by SwimLoading for discussion with City of Cape Town Coastal Management. Not a public page, and not endorsed by the City.</span></div>
-    </div>
-</section>
-
-<!-- ── How this would work in SwimLoading (meeting context) ─────────────── -->
-<section class="wrap-wide intro explainer" aria-labelledby="introTitle">
-    <div class="intro-head">
-    <div class="intro-kicker">How this would work in SwimLoading</div>
-    <h2 id="introTitle">City information, inside the swimmer's existing journey</h2>
-    <p class="intro-lead">A swimmer viewing a Cape Town swimming location would see the City's official coastal water-quality information alongside the water temperatures SwimLoading swimmers log there. <strong>SwimLoading does not replace Beach Alerts.</strong> The City remains the authoritative source, clearly attributed and linked back to Beach Alerts.</p>
-    </div>
-    <ol class="journey" aria-label="Where the City information would appear">
-        <li class="j-step"><div class="j-tag">SwimLoading today</div><div class="j-t">Swimmer opens Big Bay</div></li>
-        <li class="j-arrow" aria-hidden="true"><i data-lucide="chevron-right"></i></li>
-        <li class="j-step"><div class="j-tag">SwimLoading today</div><div class="j-t">Checks water temperature</div><div class="j-d">Logged by swimmers at Big Bay</div></li>
-        <li class="j-arrow" aria-hidden="true"><i data-lucide="chevron-right"></i></li>
-        <li class="j-step proposed"><div class="j-tag">Proposed</div><div class="j-t">Sees City water quality</div><div class="j-d">Latest sample · Recent results · Long-term context · Alerts</div></li>
-        <li class="j-arrow" aria-hidden="true"><i data-lucide="chevron-right"></i></li>
-        <li class="j-step"><div class="j-tag">City of Cape Town</div><div class="j-t">Full City information</div><div class="j-d"><a href="https://beachalerts.capetown.gov.za" target="_blank" rel="noopener noreferrer">View on Beach Alerts <i data-lucide="external-link"></i></a></div></li>
-    </ol>
-    <div class="why">
-        <div class="why-k">Why integrate it?</div>
-        <div class="why-grid">
-            <div class="why-i"><i data-lucide="user"></i><div><div class="why-t">For swimmers</div><div class="why-d">One place to understand the conditions relevant to their swim.</div></div></div>
-            <div class="why-i"><i data-lucide="landmark"></i><div><div class="why-t">For the City</div><div class="why-d">Authoritative coastal information reaches swimmers at the point they are deciding where and when to swim.</div></div></div>
-            <div class="why-i"><i data-lucide="external-link"></i><div><div class="why-t">For Beach Alerts</div><div class="why-d">The full City source remains one click away for complete context and information.</div></div></div>
-        </div>
-    </div>
-</section>
-
-<!-- Presenter controls. Not part of the proposed spot page. The first state
-     is real City data captured from Beach Alerts; the others are simulated
-     so City Coastal Management can say how THEY want each situation shown. -->
-<section class="poc-bar scen-bar explainer">
-    <div class="wrap-wide">
-        <div class="poc-label" id="stateLabel">Explore how City information could be presented in different situations</div>
-        <p class="scen-sub">The Big Bay example uses captured City data. Other scenarios are simulated to discuss how SwimLoading should present unusual or changing conditions.</p>
-        <div class="state-switch" role="radiogroup" aria-labelledby="stateLabel" id="stateSwitch"></div>
-    </div>
-</section>
-
 <main class="wrap">
-<div class="frame">
-    <div class="frame-label"><i data-lucide="smartphone"></i>Big Bay page on SwimLoading <span class="dim">· the live page, plus one proposed section: City water quality</span></div>
-    <div class="real">
-    <div id="screenMain">
-    <nav class="r-crumb" aria-label="Breadcrumb"><a href="/">SwimLoading</a> › <a href="/spots/west-coast">West Coast</a> › Big Bay</nav>
-
-    <!-- Hero: same content as the live /spots/big-bay page (latest_spot_temps). -->
-    <div class="r-hero">
-        <div class="r-hero-text">
-            <div class="r-badge"><span class="r-dot"></span> Last recorded conditions</div>
-            <h1 class="r-h1">Big Bay Water Temperature</h1>
-            <div class="r-label">Last recorded water temperature</div>
-            <div class="r-temp num" id="cWater">…</div>
-            <div class="r-meta" id="cWaterNote">Loading</div>
-            <a class="r-btn" href="/app">Open SwimLoading Free →</a>
+    <div class="stage">
+        <header class="s-intro">
+            <h1>City water quality in SwimLoading</h1>
+            <p class="lead">SwimLoading stays as it is. On matched Cape Town beaches, <strong>one slim City row</strong> appears below the temperature chart. Tap it for the City's information.</p>
+            <p class="poc-note">Prepared by SwimLoading for discussion with City of Cape Town Coastal Management. Not a live feature, and not endorsed by the City.</p>
+        </header>
+        <div class="s-spots">
+            <div class="label" id="spotLabel">Choose a swimming spot</div>
+            <div class="chips" role="radiogroup" aria-labelledby="spotLabel" id="spotSwitch"></div>
         </div>
-        <div class="r-phone"><img src="/screenshots/temps.jpg" alt="" loading="lazy"></div>
-    </div>
-
-    <div class="r-body">
-        <!-- PROPOSED: the only new section. ONE strip whose state changes;
-             warnings never stack on top of it, the strip itself becomes the
-             warning. Details expand in place. -->
-        <section class="wq-sec">
-            <h2 class="r-h2">City water quality <span class="proposed-pill">Proposed</span></h2>
-            <div class="wq" id="wq" aria-labelledby="wqK">
-                <div class="wq-top">
-                    <span class="wq-k" id="wqK">City of Cape Town · Beach Alerts</span>
-                    <span class="wq-prov" id="wqProv"></span>
-                </div>
-                <div class="wq-state" id="wqState"></div>
-                <div class="wq-alert" id="wqAlert" hidden></div>
-                <div class="marks" id="marks" role="group"></div>
-                <div class="wq-line" id="wqLine"></div>
-                <div class="wq-foot">
-                    <span id="wqFresh"></span>
-                    <button class="wq-more" id="wqMore"><span id="wqMoreText">Details</span> <i data-lucide="chevron-right"></i></button>
-                </div>
-
-
-            </div>
-        </section>
-
-        <!-- Hazards: the live page's section, unchanged. A City coastal alert
-             would appear here, attributed to the City, next to community
-             reports. It is never re-worded and never feeds a score. -->
-        <section>
-            <h2 class="r-h2">Hazards</h2>
-            <div class="alert" id="alert" role="alert">
-                <span class="alert-dot" aria-hidden="true"></span>
-                <div>
-                    <div class="alert-title" id="alertTitle"></div>
-                    <div class="alert-body" id="alertBody"></div>
-                    <div class="alert-meta" id="alertMeta"></div>
-                </div>
-            </div>
-            <p class="r-none">No active hazards reported by the SwimLoading community.</p>
-            <div class="discuss explainer">
-                <div class="discuss-k"><i data-lucide="message-circle-question"></i>For discussion with the City</div>
-                <div class="discuss-q">Should SwimLoading community hazards and City information be reported separately? Proposed here: separately, each labelled with its source. Real-time coastal alerts are posted on the Beach Alerts web page rather than stored with the results database, so how they reach SwimLoading, and how they are shown, still needs to be agreed.</div>
-            </div>
-        </section>
-
-        <p class="r-rest">The rest of the page is unchanged: recent logs, all-time community data, map, nearby spots and upcoming swims.</p>
-    </div>
-    </div><!-- /screenMain -->
-
-    <!-- Second screen: opened from "Details". The spot page above keeps only the
-         compact strip; the City's fuller information lives here, one tap away. -->
-    <div id="screenDetail" class="r-screen" hidden>
-        <div class="r-topbar">
-            <button class="r-back" id="detailBack" aria-label="Back to Big Bay"><i data-lucide="chevron-left"></i>Big Bay</button>
-            <span class="r-topbar-t">City water quality</span>
-            <span class="proposed-pill">Proposed</span>
+        <div class="s-phone">
+            <div class="phone"><iframe id="app" title="SwimLoading app: spot screen"></iframe></div>
         </div>
-        <div class="r-body r-detail">
-                    <div class="d-state" id="dState"></div>
-                    <div class="d-prov" id="dProv"></div>
-
-                    <div class="d-sec">Latest sample</div>
-                    <div class="d-latest">
-                        <span class="d-count num" id="latestCount"></span>
-                        <span class="d-unit">enterococci<br>cfu/100 ml</span>
-                    </div>
-                    <div class="d-date" id="latestDate"></div>
-                    <div class="stale-note" id="staleNote" hidden></div>
-
-                    <div class="d-sec">Recent samples <span class="d-sec-note">oldest → newest · tap a sample</span></div>
-                    <div class="chart" id="chart" role="group" aria-label="The 8 most recent City samples, oldest to newest"></div>
-                    <div class="chart-foot"><span><span class="band-key"></span>National Guidelines single-sample limit: 240 cfu/100 ml</span><span>Log scale</span></div>
-                    <div class="readout" id="readout" aria-live="polite"></div>
-                    <button class="table-toggle" id="tableToggle" aria-expanded="false" aria-controls="sampleTable"><i data-lucide="table-2"></i><span>View as table</span></button>
-                    <table class="samples" id="sampleTable" hidden>
-                        <thead><tr><th>Sampled</th><th class="r">Enterococci (cfu/100 ml)</th><th>City result</th></tr></thead>
-                        <tbody id="sampleRows"></tbody>
-                    </table>
-
-                    <div class="d-sec">Long-term water quality</div>
-                    <div class="lt" id="longTerm"></div>
-
-                    <details class="about">
-                        <summary>About these results <i data-lucide="chevron-down"></i></summary>
-                        <p>Enterococci are bacteria found in the gut of people and animals. They are counted in seawater samples as an indicator of faecal pollution, reported as colony-forming units (cfu) per 100 ml of sample.</p>
-                        <p>Each result describes one sample on the date shown. It is not real-time water testing. The recent samples and the long-term classifications give the context for any single result.</p>
-                        <p>Sampling, guideline values and classifications are the City of Cape Town's. The full methodology is published on Beach Alerts.</p>
-                    </details>
-
-                    <div class="discuss explainer">
-                        <div class="discuss-k"><i data-lucide="message-circle-question"></i>For discussion with the City</div>
-                        <div class="discuss-q" id="discussQ"></div>
-                    </div>
-
-                    <!-- Only the main Beach Alerts address is known; no
-                         beach-specific URL is invented. -->
-                    <div class="source">
-                        <div class="source-text">Source: <strong>City of Cape Town · Beach Alerts</strong><br><span id="sourceMeta"></span></div>
-                        <div class="source-link">
-                            <a class="btn-ghost" id="cityLink" href="https://beachalerts.capetown.gov.za" target="_blank" rel="noopener noreferrer">View full information on Cape Town Beach Alerts <i data-lucide="external-link"></i></a>
-                            <span class="source-hint">Opens the City's site, beachalerts.capetown.gov.za</span>
-                        </div>
-                    </div>
+        <div class="s-scen" id="scenBox">
+            <div class="label" id="stateLabel">City situation. Only the first is captured City data</div>
+            <div class="chips" role="radiogroup" aria-labelledby="stateLabel" id="stateSwitch"></div>
         </div>
+        <aside class="s-note" id="note" aria-live="polite"></aside>
     </div>
-    </div>
-  </div>
 
+    <section class="block" aria-labelledby="whereTitle">
+        <h2 id="whereTitle">Where the City information appears</h2>
+        <ul class="rules">
+            <li><i data-lucide="check"></i><span>Only on Cape Town beaches listed individually and matched to a City monitoring site. The list is to be confirmed with the City.</span></li>
+            <li><i data-lucide="check"></i><span>Never decided by region or distance. SwimLoading's False Bay region, for example, includes spots outside the City of Cape Town.</span></li>
+            <li><i data-lucide="check"></i><span>Every other spot is unchanged, including other cities and countries, pools and dams. So is the app's Home screen.</span></li>
+            <li><i data-lucide="check"></i><span>One setting switches all City content off.</span></li>
+        </ul>
+    </section>
+
+    <section class="block" aria-labelledby="rulesTitle">
+        <h2 id="rulesTitle">How City information is shown</h2>
+        <ul class="rules">
+            <li><i data-lucide="check"></i><span>City results and classifications are presented without SwimLoading recalculating or reclassifying them. They do not feed SwimLoading's Swim Score.</span></li>
+            <li><i data-lucide="check"></i><span>Colours and terms follow the Beach Alerts key. Every result carries its source and sample date.</span></li>
+            <li><i data-lucide="check"></i><span>If no result is available for three weeks (proposed), the row says "No recent result available" and gives the latest sample date.</span></li>
+            <li><i data-lucide="check"></i><span>A City Coastal Water Quality Alert is highlighted in the same row, with the City's wording, and kept separate from community hazard reports.</span></li>
+            <li><i data-lucide="check"></i><span>While a City alert is active on a beach, SwimLoading hides its Swim Score there.</span></li>
+        </ul>
+    </section>
 
     <!-- ── Swimmer engagement (live SwimLoading activity) ────────────────── -->
     <section class="engage explainer" aria-labelledby="engageTitle">
@@ -586,29 +163,10 @@
 
     <p class="principle explainer">Beach Alerts remains the authoritative City source. SwimLoading extends the reach of that information into the places where swimmers are already checking conditions and planning swims.</p>
 
-    <!-- ── How the data would flow (meeting context) ─────────────────────── -->
-    <section class="how explainer" aria-labelledby="howTitle">
-        <h2 id="howTitle">How the data would flow</h2>
-        <p class="how-lead">The City's results would be shown where swimmers already plan their swim, attributed and linked back to Beach Alerts.</p>
-        <div class="steps">
-            <div class="step"><div class="step-n">01</div><div class="step-t">City publishes</div><div class="step-d">Water-quality results, classifications and coastal alerts are published through Beach Alerts.</div></div>
-            <div class="step"><div class="step-n">02</div><div class="step-t">SwimLoading connects</div><div class="step-d">City monitoring locations are matched to the appropriate SwimLoading swimming locations. Published results are then kept up to date automatically.</div></div>
-            <div class="step"><div class="step-n">03</div><div class="step-t">Swimmers see it</div><div class="step-d">Shown on the spot page next to swimmer-logged water temperature, with City alerts alongside community hazard reports.</div></div>
-        </div>
-        <ul class="rules">
-            <li><i data-lucide="check"></i><span>City results and classifications are presented without SwimLoading recalculating or reclassifying them.</span></li>
-            <li><i data-lucide="check"></i><span>Every result carries its sample date. If no result is available for three weeks (proposed), the page says "No recent result available" and shows the latest available sample, rather than presenting an old result as current.</span></li>
-            <li><i data-lucide="check"></i><span>Each beach is kept in sync with Beach Alerts and follows its sampling frequency. Colours and terms follow the Beach Alerts key.</span></li>
-            <li><i data-lucide="check"></i><span>A single sample is always shown with the recent results and the long-term classification alongside it.</span></li>
-            <li><i data-lucide="check"></i><span>A City Coastal Water Quality Alert (two consecutive samples exceeding the limit) is displayed prominently and linked back to Beach Alerts. Real-time coastal alerts are a separate matter still to be agreed.</span></li>
-        </ul>
-    </section>
-
     <footer>
-        Proof of concept prepared by SwimLoading for discussion with City of Cape Town Coastal Management. It does not represent a partnership with, or an endorsement by, the City. The Big Bay water-quality results and classifications are City of Cape Town data from Beach Alerts, captured on 25 Sep 2026 and not updated since. The exceedance, alert, no-recent-result and update-failed states are simulated for discussion and are not City results or alerts. Water-quality results describe samples taken on the dates shown; they are not real-time water testing and do not describe the water on the day. The Big Bay frame is the live SwimLoading Big Bay page (water temperature logged by SwimLoading swimmers) with one section added: the City water-quality section, which is proposed and not on the live page today.
+        Proof of concept prepared by SwimLoading for discussion with City of Cape Town Coastal Management. It does not represent a partnership with, or an endorsement by, the City. The Big Bay water-quality results and classifications are City of Cape Town data from Beach Alerts, captured on 25 Sep 2026 and not updated since. The exceedance, alert, no-recent-result and update-failed situations are simulated for discussion and are not City results or alerts. Water-quality results describe samples taken on the dates shown; they are not real-time water testing. The phone screen is a representation of the SwimLoading app's spot screen using swimmer-logged temperatures, with swimmer names and notes removed; the City row and its detail screen are proposed and are not in the app today.
     </footer>
 </main>
-
 
 <script>
 document.addEventListener('mousemove', e => {
@@ -755,40 +313,198 @@ function timeAgo(date) {
     return `${d} day${d === 1 ? '' : 's'} ago`;
 }
 
-// ─── PRESENTER SWITCH ─────────────────────────────────────────────────────
-const switchEl = document.getElementById('stateSwitch');
-switchEl.innerHTML = STATE_ORDER.map((k, i) =>
-    (STATES[k].simulated && !STATES[STATE_ORDER[i - 1]].simulated ? '<span class="switch-sep" aria-hidden="true">Simulated for discussion</span>' : '') +
-    `<button class="state-btn${STATES[k].simulated ? ' sim' : ''}" role="radio" data-state="${k}" aria-checked="false" aria-label="${esc(STATES[k].name)}"><span class="sw" style="background:${STATE_SWATCH[k]}"></span>${esc(STATES[k].label || STATES[k].name)}</button>`
-).join('');
-switchEl.addEventListener('click', e => {
-    const b = e.target.closest('.state-btn');
-    if (b) selectState(b.dataset.state);
-});
-switchEl.addEventListener('keydown', e => {
-    if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
-    const i = STATE_ORDER.indexOf(current);
-    const next = STATE_ORDER[(i + (e.key === 'ArrowRight' ? 1 : STATE_ORDER.length - 1)) % STATE_ORDER.length];
-    selectState(next);
-    switchEl.querySelector(`[data-state="${next}"]`).focus();
-    e.preventDefault();
-});
+// ─── WHICH SPOTS GET CITY CONTENT ─────────────────────────────────────────
+// An explicit list of SwimLoading spot ids matched to a City monitoring site.
+// Never derived from region, distance or name. A spot that is not listed here
+// renders exactly as the app does today. Only Big Bay is matched in this demo.
+const CITY_SITES = { [SPOT.id]: { site: 'Big Bay' } };
 
-let current = 'city';
-function selectState(key) {
-    if (!STATES[key]) key = 'city';
-    current = key;
-    switchEl.querySelectorAll('.state-btn').forEach(b => {
-        const on = b.dataset.state === key;
-        b.setAttribute('aria-checked', on);
-        b.tabIndex = on ? 0 : -1;
+const SPOTS = [
+    { id: SPOT.id, name: 'Big Bay', water: 'OCEAN', type: 'Ocean', sub: 'Cape Town · City row',
+      note: '<strong>Big Bay is on the City list.</strong> The only addition to the app screen is the City row below the temperature chart.' },
+    { id: 'ad00551f-014f-4e7a-ab96-0a0c6d68fdda', name: 'Pringle Bay', water: 'OCEAN', type: 'Ocean', sub: 'Outside the City · unchanged',
+      note: '<strong>Pringle Bay shares SwimLoading\'s False Bay region but is outside the City of Cape Town.</strong> No City content: the screen is as it is today.' },
+    { id: 'd2a2a158-ced7-4841-8006-2d8cc480d3dc', name: 'Durban Surf', water: 'OCEAN', type: 'Ocean', sub: 'Another city · unchanged',
+      note: '<strong>Another city.</strong> No City content: the screen is as it is today.' },
+    { id: '03b52077-82b9-4cd2-96cf-4c582d180a2f', name: 'Sea Point Pavilion', water: 'POOL', type: 'Pool', sub: 'Cape Town pool · unchanged',
+      note: '<strong>A Cape Town pool.</strong> It is not on the City list, so the screen is as it is today.' },
+];
+
+// ─── THE APP SCREEN ───────────────────────────────────────────────────────
+// Runs in its own frame so the app's real stylesheet (/style.css) applies
+// exactly as it does in SwimLoading. Markup mirrors the Trends spot screen.
+const APP_DOC = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"><\/script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"><\/script>
+<style>
+[hidden] { display:none !important; }
+.page.active, .page.active .card { animation:none !important; }
+html { color-scheme:dark; scrollbar-width:none; }
+html::-webkit-scrollbar { display:none; }
+.cw-row { --c:#48CD4A; display:flex; align-items:flex-start; gap:10px; width:100%; margin:0 0 16px; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.1); background:rgba(15,23,42,0.6); color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; }
+.cw-row:hover { border-color:rgba(56,189,248,0.4); }
+.cw-row.alert { background:rgba(240,99,99,0.12); border-color:rgba(240,99,99,0.6); }
+.cw-row.sim { border-style:dashed; }
+.cw-dot { width:12px; height:12px; border-radius:50%; background:var(--c); flex-shrink:0; margin-top:3px; }
+.cw-dot.hollow { background:transparent; border:2px solid var(--c); }
+.cw-txt { flex:1; min-width:0; display:block; }
+.cw-state { display:block; font-size:13px; font-weight:700; line-height:1.35; }
+.cw-warn { display:block; font-size:12px; line-height:1.4; margin-top:3px; }
+.cw-src { display:block; font-size:11px; color:var(--text-secondary); margin-top:2px; line-height:1.4; }
+.cw-prov { display:block; font-size:10px; color:#64748b; margin-top:1px; }
+.cw-row.sim .cw-prov { color:#fbbf24; }
+.cw-row > svg { width:16px; height:16px; color:var(--text-secondary); align-self:center; flex-shrink:0; }
+.cw-head { --c:#48CD4A; display:flex; gap:10px; align-items:flex-start; color:var(--c); font-size:16px; font-weight:800; line-height:1.3; }
+.cw-head .cw-dot { width:16px; height:16px; margin-top:3px; }
+.cw-p { font-size:13px; color:var(--text-secondary); line-height:1.5; margin-top:8px; }
+.cw-p strong { color:var(--text-primary); }
+.cw-warnbox { font-size:13px; line-height:1.5; margin-top:12px; padding:10px 12px; border-radius:10px; background:rgba(240,99,99,0.12); border:1px solid rgba(240,99,99,0.5); }
+.cw-sec { font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--text-secondary); margin:22px 0 8px; }
+.cw-big { font-size:40px; font-weight:800; line-height:1; }
+.cw-chart { position:relative; height:140px; display:grid; grid-template-columns:repeat(8,1fr); gap:5px; align-items:end; border-bottom:1px solid rgba(255,255,255,0.12); margin-top:6px; }
+.cw-band { position:absolute; left:0; right:0; border-top:1px dashed rgba(255,181,42,0.85); pointer-events:none; }
+.cw-bar { height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; border:0; background:none; padding:0; cursor:pointer; min-width:0; color:var(--text-secondary); font-size:10px; font-weight:700; white-space:nowrap; }
+.cw-bar span.b { width:100%; max-width:28px; border-radius:5px 5px 0 0; opacity:.7; margin-top:3px; }
+.cw-bar[aria-pressed="true"] { color:var(--text-primary); }
+.cw-bar[aria-pressed="true"] span.b { opacity:1; }
+.cw-read { font-size:13px; margin-top:8px; line-height:1.45; }
+.cw-link { display:inline-flex; align-items:center; gap:6px; background:transparent; border:1px solid rgba(255,255,255,0.18); border-radius:50px; color:var(--text-primary); font-family:inherit; font-size:13px; font-weight:700; padding:10px 18px; min-height:44px; margin-top:10px; text-decoration:none; cursor:pointer; }
+table.cw-table { width:100%; border-collapse:collapse; margin-top:10px; font-size:12px; }
+.cw-table th, .cw-table td { text-align:left; padding:7px 6px; border-bottom:1px solid rgba(255,255,255,0.08); vertical-align:top; }
+.cw-lt { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08); font-size:14px; font-weight:600; }
+.cw-lt small { display:block; font-size:11px; font-weight:400; color:var(--text-secondary); }
+.cw-cls { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:800; text-transform:uppercase; white-space:nowrap; }
+.cw-cls i { width:10px; height:10px; border-radius:50%; display:inline-block; }
+</style></head><body>
+<div class="container">
+  <div class="header"><div class="header-top">
+    <div class="logo"><img src="/icons/logo-wave.png" alt="" style="height:22px;width:auto;vertical-align:middle;display:inline-block;margin-right:6px;"> SwimLoading</div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;"><i data-lucide="bell" style="width:18px;height:18px;color:var(--text-secondary);"></i></div>
+      <div class="user-avatar"><i data-lucide="user" style="width:18px;height:18px;color:white;"></i></div>
+    </div>
+  </div></div>
+  <div class="nav-wrapper"><div class="nav-tabs">
+    <button class="nav-tab" type="button"><i data-lucide="home" style="width:18px;height:18px;"></i><span>Home</span></button>
+    <button class="nav-tab" type="button"><i data-lucide="thermometer" style="width:18px;height:18px;"></i><span>Temps</span></button>
+    <button class="nav-tab" type="button"><i data-lucide="waves" style="width:18px;height:18px;"></i><span>Swims</span></button>
+    <button class="nav-tab active" type="button"><i data-lucide="trending-up" style="width:18px;height:18px;"></i><span>Trends</span></button>
+    <button class="nav-tab" type="button"><i data-lucide="more-horizontal" style="width:18px;height:18px;"></i><span>More</span></button>
+  </div></div>
+  <div class="page active"><div class="card">
+    <div id="spotView">
+      <div class="view-header"><button class="back-btn" type="button" aria-label="Back"><i data-lucide="arrow-left" style="width:18px;height:18px;"></i></button><div class="view-title" id="title"></div></div>
+      <div class="form-group">
+        <div class="toggle-group" style="margin-bottom:12px;" id="windows"><div class="toggle-btn" data-w="7">7d</div><div class="toggle-btn" data-w="30">30d</div><div class="toggle-btn" data-w="90">90d</div><div class="toggle-btn" data-w="all">All</div></div>
+        <div class="toggle-group" style="margin-bottom:20px;" id="sources"><div class="toggle-btn active" data-s="community">Community</div><div class="toggle-btn" data-s="my">My Logs</div></div>
+      </div>
+      <div class="spot-trend-chart-container"><canvas id="chart" style="max-height:250px;"></canvas></div>
+      <div id="city"></div>
+      <div id="score" style="margin-bottom:16px;" hidden></div>
+      <div class="card-title" style="font-size:16px;margin-bottom:12px;">Recent Logs</div>
+      <div id="logs"></div>
+    </div>
+    <div id="cityView" hidden>
+      <div class="view-header"><button class="back-btn" type="button" id="cityBack" aria-label="Back to the spot"><i data-lucide="arrow-left" style="width:18px;height:18px;"></i></button><div class="view-title">City water quality</div></div>
+      <div id="cityBody"></div>
+    </div>
+  </div></div>
+</div></body></html>`;
+
+const frame = document.getElementById('app');
+let doc, win;                       // the app frame
+const $ = id => doc.getElementById(id);
+let spot = SPOTS[0], current = 'city', windowDays = '90', source = 'community', chart = null, loadSeq = 0;
+const drawAll = () => { if (window.lucide) lucide.createIcons(); if (win && win.lucide) win.lucide.createIcons(); };
+
+// ─── SPOT SCREEN: what the app already shows ──────────────────────────────
+const sb = (path, extra = {}) => fetch(`${SB_URL}/rest/v1/${path}`, { headers: { apikey: SB_ANON, Authorization: `Bearer ${SB_ANON}`, ...extra } });
+const getJson = async path => { const r = await sb(path); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); };
+
+// Same bands as getTempColor() in the app.
+const tempColor = t => t < 10 ? '#6366f1' : t < 12 ? '#3b82f6' : t < 14 ? '#0ea5e9' : t < 16 ? '#06b6d4' : t < 18 ? '#14b8a6' : t < 20 ? '#10b981' : t < 22 ? '#84cc16' : t < 24 ? '#f59e0b' : t < 26 ? '#f97316' : '#ef4444';
+
+// Copy of calculateSwimScore() in app.js, without the upcoming-swim bonus.
+// City water-quality information is deliberately not an input.
+function swimScore(row, logs) {
+    const now = Date.now(), age = (now - new Date(row.updated_at).getTime()) / 3600000;
+    const fresh = age < 6 ? 35 : age < 24 ? 25 : age < 96 ? 12 : 0;
+    let cond = 15;
+    const last = logs[0];
+    if (last && now - new Date(last.created_at).getTime() < 96 * 3600000)
+        cond = { calm: 35, choppy: 22, rough: 8, extreme: 0 }[(last.conditions || '').toLowerCase().trim()] ?? 15;
+    const sea = ['OCEAN', 'TIDAL_POOL'].includes(row.water_type), t = row.temp_c;
+    let temp = 15;
+    if (sea && t != null) temp = t >= 16 && t <= 22 ? 20 : t >= 14 && t < 16 ? 15 : t >= 12 && t < 14 ? 10 : t < 12 ? 5 : t <= 24 ? 16 : 12;
+    const scan = logs.slice(0, 10), n = Math.max(scan.length, 1);
+    let pen = 0;
+    [[['shark'], 30], [['sewage', 'sewerage', 'pollution'], 20], [['strong current', 'rip current', 'rip'], 18], [['jellyfish', 'jelly', 'bluebottle', 'fireweed', 'fire weed', 'stings', 'stinging', 'sea lice'], 22], [['seal'], 3]].forEach(([words, base]) => {
+        const hits = scan.filter(l => { const h = ((Array.isArray(l.hazards) ? l.hazards.join(' ') : '') + ' ' + (l.notes || '')).toLowerCase(); return words.some(w => h.includes(w)); }).length;
+        if (hits) { const f = hits / n; pen += Math.round(base * (f >= .75 ? 1.6 : f >= .5 ? 1.3 : f >= .25 ? 1 : .5)); }
     });
-    selected = STATES[key].samples.length - 1;
-    renderCity(STATES[key]);
-    showDetail(false, false);
-    updateMoreLabel();
-    const card = document.getElementById('wq');
-    card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap');
+    const cap = sea && t != null ? (t < 14 ? 49 : t < 16 ? 74 : 100) : 100;
+    const score = Math.max(0, Math.min(cap, Math.round(fresh + cond + temp - Math.min(pen, 50))));
+    const [label, color] = score >= 75 ? ['Great', '#10b981'] : score >= 50 ? ['Good', '#f59e0b'] : score >= 25 ? ['Fair', '#f97316'] : ['Rough', '#ef4444'];
+    return { score, label, color };
+}
+
+// While a City alert is active on a listed spot, its Swim Score is hidden, so
+// a good score never sits next to a City warning. Nothing is re-scored.
+let hasScore = false;
+const cityAlertActive = () => Boolean(CITY_SITES[spot.id] && STATES[current].alert);
+const showScore = () => { $('score').hidden = !hasScore || cityAlertActive(); };
+
+async function loadSpot() {
+    const seq = ++loadSeq, s = spot;
+    $('title').textContent = `${s.name} • ${s.type}`;
+    $('windows').querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.w === windowDays));
+    $('sources').querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.s === source));
+    const note = msg => `<div style="padding:20px;text-align:center;color:var(--text-secondary);font-size:13px;">${msg}</div>`;
+    hasScore = false; showScore();
+    if (source === 'my') { drawChart([]); $('logs').innerHTML = note('A swimmer\'s own logs appear here.'); return; }
+    $('logs').innerHTML = note('Loading...');
+    try {
+        const since = windowDays === 'all' ? '' : `&created_at=gte.${encodeURIComponent(new Date(Date.now() - windowDays * 86400000).toISOString())}`;
+        const [points, recent, latest] = await Promise.all([
+            getJson(`temp_logs?spot_id=eq.${s.id}${since}&select=temp_c,created_at&order=created_at.desc&limit=500`),
+            getJson(`temp_logs?spot_id=eq.${s.id}&select=temp_c,conditions,hazards,notes,created_at,logged_at&order=created_at.desc&limit=15`),
+            getJson(`latest_spot_temps?spot_id=eq.${s.id}&select=temp_c,updated_at&limit=1`),
+        ]);
+        if (seq !== loadSeq) return;
+        drawChart(points.reverse());
+        const el = $('score');
+        hasScore = Boolean(latest[0] && recent.length);
+        if (hasScore) {
+            const r = swimScore({ ...latest[0], water_type: s.water }, recent.slice(0, 5));
+            el.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;background:rgba(15,23,42,0.6);border-radius:12px;padding:12px 16px;border:1px solid ${r.color}30;"><div><div style="font-size:10px;color:var(--text-secondary);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Swim Score</div><div style="font-size:22px;font-weight:800;color:${r.color};margin-top:3px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${r.color};vertical-align:middle;"></span> ${r.label}</div></div><div style="text-align:right;"><div style="font-size:40px;font-weight:800;color:${r.color};line-height:1;">${r.score}</div><div style="font-size:10px;color:var(--text-secondary);margin-top:2px;">out of 100</div></div></div>`;
+        }
+        showScore();
+        // Names and notes are left out of this public demo.
+        $('logs').innerHTML = recent.length ? recent.map(l => {
+            const c = (l.conditions || '').toLowerCase();
+            const cc = c === 'extreme' ? '#ef4444' : c === 'rough' ? '#f97316' : c === 'choppy' ? '#f59e0b' : 'var(--text-secondary)';
+            return `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid rgba(255,255,255,0.05);"><div style="flex:1;"><span style="font-weight:600;font-size:13px;">SwimLoading swimmer</span><div style="font-size:11px;color:var(--text-secondary);">${esc(new Date(l.logged_at || l.created_at).toLocaleString('en-ZA', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</div>${c ? `<div style="margin-top:3px;"><span style="font-size:10px;font-weight:700;color:${cc};">${esc(c.toUpperCase())}</span></div>` : ''}</div><div style="font-weight:700;color:${tempColor(l.temp_c)};">${Number(l.temp_c)}°C</div></div>`;
+        }).join('') : note('No logs found.');
+    } catch (err) {
+        if (seq !== loadSeq) return;
+        drawChart([]); hasScore = false; showScore();
+        $('logs').innerHTML = note('Swimmer logs are unavailable right now.');
+    }
+}
+
+function drawChart(rows) {
+    if (chart) { chart.destroy(); chart = null; }
+    if (!win.Chart) return;
+    chart = new win.Chart($('chart').getContext('2d'), {
+        type: 'line',
+        data: { labels: rows.map(d => new Date(d.created_at).toLocaleDateString('en-ZA', { month: 'short', day: 'numeric' })),
+            datasets: [{ label: 'Temperature (°C)', data: rows.map(d => d.temp_c), borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.1)', borderWidth: 2, tension: 0.4, pointRadius: 3, fill: true }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+            scales: { y: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#94a3b8' } }, x: { grid: { display: false }, ticks: { color: '#94a3b8', maxTicksLimit: 6 } } } },
+    });
 }
 
 // ─── CITY WATER QUALITY ───────────────────────────────────────────────────
@@ -819,202 +535,133 @@ function wqState(s) {
 }
 const stateHtml = st => `<span class="st-ic${st.hollow ? ' hollow' : ''}">${st.icon ? icon(st.icon) : ''}</span><span>${esc(st.head)}</span>`;
 
-let selected = 7;   // sample index shown in the detail readout
-function renderCity(s) {
-    const latest = s.samples[s.samples.length - 1];
-    const st = wqState(s);
-    const r = RESULT[latest.result];
 
-    // ── The strip (Now layer) ──
-    const wq = document.getElementById('wq');
-    wq.style.setProperty('--wq', st.color);
-    wq.classList.toggle('sim', !!s.simulated);
-    wq.classList.toggle('is-alert', st.kind === 'alert');
-    wq.classList.toggle('boxed', !!s.simulated || st.kind === 'alert');
-    const prov = document.getElementById('wqProv');
-    prov.className = 'wq-prov' + (s.simulated ? ' sim' : '');
-    prov.textContent = s.simulated ? 'Simulated for discussion' : `Captured ${shortDate(s.capturedOn)} · not live`;
-    document.getElementById('wqState').innerHTML = stateHtml(st);
-    const al = document.getElementById('wqAlert');
-    al.hidden = st.kind !== 'alert';
-    if (st.kind === 'alert') al.textContent = s.alert.short;  // Elena Piller's sub-header wording
+// ─── THE CITY ROW AND ITS DETAIL SCREEN ───────────────────────────────────
+let selected = 7;
+const dot = st => `<span class="cw-dot${st.hollow ? ' hollow' : ''}"></span>`;
+function renderCity() {
+    showScore();
+    const box = $('city');
+    if (!CITY_SITES[spot.id]) { box.innerHTML = ''; $('cityBody').innerHTML = ''; return; }
+    const s = STATES[current], latest = s.samples[s.samples.length - 1], st = wqState(s), r = RESULT[latest.result];
+    const prov = s.simulated ? 'Simulated for discussion. Not a City result.' : `Captured ${shortDate(s.capturedOn)}, not live`;
+    const when = st.kind === 'ok' || st.kind === 'over' || st.kind === 'alert' ? `Sampled ${shortDate(latest.date)}` : `Latest sample ${shortDate(latest.date)}`;
 
-    // Eight marks, oldest → newest. Within guideline is a plain dot; a result
-    // above guideline is larger and carries its icon, so it stands out
-    // without reading and never by colour alone.
-    const marks = document.getElementById('marks');
-    marks.classList.toggle('dim', !!st.dim);
-    marks.setAttribute('aria-label', `The ${s.samples.length} most recent City samples, oldest to newest`);
-    marks.innerHTML = s.samples.map((p, i) => {
-        const pr = RESULT[p.result];
-        const fail = p.result !== 'within';   // larger dot, never an invented symbol
-        const isNew = i === s.samples.length - 1;
-        const label = `${longDate(p.date)}: ${fmtCount(p.count)} cfu per 100 ml, ${pr.short}${isNew ? ', latest sample' : ''}. Opens water-quality details.`;
-        return `<button class="mk${fail ? ' fail' : ''}${isNew ? ' newest' : ''}" data-i="${i}" aria-label="${esc(label)}" title="${esc(shortDate(p.date) + ' · ' + fmtCount(p.count) + ' · ' + pr.short)}"><span class="d" style="background:${pr.color}"></span></button>`;
-    }).join('');
-    document.getElementById('wqLine').textContent = st.line;
-    document.getElementById('wqFresh').textContent = st.kind === 'failed' ? 'Beach Alerts · could not be retrieved' : `City · Sampled ${shortDate(latest.date)}`;
+    // The row: status, source, date. Everything else is one tap away.
+    box.innerHTML = `<button type="button" class="cw-row${st.kind === 'alert' ? ' alert' : ''}${s.simulated ? ' sim' : ''}" id="cityRow" style="--c:${st.color}">
+        ${dot(st)}<span class="cw-txt"><span class="cw-state">${esc(st.head)}</span>${st.kind === 'alert' ? `<span class="cw-warn">${esc(s.alert.short)}</span>` : ''}<span class="cw-src">City of Cape Town · Beach Alerts · ${esc(when)}</span><span class="cw-prov">${esc(prov)}</span></span><i data-lucide="chevron-right"></i></button>`;
 
-    // ── The detail layer (Water quality) ──
-    const ds = document.getElementById('dState');
-    ds.style.setProperty('--wq', st.color);
-    ds.innerHTML = stateHtml(st);
-    const dp = document.getElementById('dProv');
-    dp.className = 'd-prov' + (s.simulated ? ' sim' : '');
-    dp.innerHTML = s.simulated
-        ? `<strong>Simulated for discussion</strong><br>Simulated values, not an actual City result or alert. This is ${esc(s.stampText)}`
-        : `<strong>Captured City data.</strong> Captured from Beach Alerts on ${esc(longDate(s.capturedOn))}. Not real-time.`;
-    if (st.kind === 'failed') dp.innerHTML += `<br>SwimLoading could not retrieve the latest information from Beach Alerts. Showing the latest available sample; newer results may exist.`;
+    const rows = [['Rolling 365 days', 'The past 12 months', s.classes.rolling365], ['Summer', 'October to March', s.classes.summer], ['5 years', 'The preceding five years', s.classes.fiveYear]];
+    $('cityBody').innerHTML = `
+        <div class="cw-head" style="--c:${st.color}">${dot(st)}<span>${esc(st.head)}</span></div>
+        ${st.kind === 'alert' ? `<div class="cw-warnbox">${esc(s.alert.body)}</div>` : ''}
+        <p class="cw-p">${s.simulated ? `<strong>Simulated for discussion.</strong> Not an actual City result or alert. This is ${esc(s.stampText)}` : `<strong>Captured City data.</strong> Captured from Beach Alerts on ${esc(longDate(s.capturedOn))}. Not real-time.`}${st.kind === 'failed' ? ' SwimLoading could not retrieve the latest information from Beach Alerts. Newer results may exist.' : ''}</p>
+        <div class="cw-sec">Latest sample</div>
+        <div><span class="cw-big num">${fmtCount(latest.count)}</span> <span class="cw-p">enterococci cfu/100 ml</span></div>
+        <p class="cw-p">${esc(longDate(latest.date))} (${s.capturedOn ? `${st.age} days before capture` : st.age === 1 ? 'yesterday' : `${st.age} days ago`}) · ${esc(r.label)}</p>
+        ${st.kind === 'stale' ? `<p class="cw-p">The latest available sample is ${st.age} days old. Newer results may be awaiting analysis or publication. Check Beach Alerts for the latest.</p>` : ''}
+        <div class="cw-sec">Recent samples</div>
+        <p class="cw-p" style="margin:0">${esc(st.line)}. Oldest to newest; tap a sample.</p>
+        <div class="cw-chart" id="cwChart" role="group" aria-label="The ${s.samples.length} most recent City samples, oldest to newest"></div>
+        <p class="cw-p">Dashed line: National Guidelines single-sample limit, 240 cfu/100 ml. Log scale.</p>
+        <div class="cw-read" id="cwRead" aria-live="polite"></div>
+        <button type="button" class="cw-link" id="cwToggle" aria-expanded="false">View as table</button>
+        <table class="cw-table" id="cwTable" hidden><thead><tr><th>Sampled</th><th>cfu/100 ml</th><th>City result</th></tr></thead><tbody>${s.samples.slice().reverse().map(p => `<tr><td>${esc(longDate(p.date))}</td><td class="num">${fmtCount(p.count)}</td><td>${esc(RESULT[p.result].short)}</td></tr>`).join('')}</tbody></table>
+        <div class="cw-sec">Long-term water quality</div>
+        ${rows.map(([n, sub, c]) => `<div class="cw-lt"><div>${n}<small>${sub}</small></div>${c ? `<span class="cw-cls" style="color:${CLASS[c].color}"><i style="background:${CLASS[c].color}"></i>${CLASS[c].label}</span>` : '<span class="cw-p" style="margin:0">Not captured for this demo</span>'}</div>`).join('')}
+        <div class="cw-sec">About these results</div>
+        <p class="cw-p" style="margin:0">Enterococci are bacteria found in the gut of people and animals, counted in seawater samples as an indicator of faecal pollution. Each result describes one sample on the date shown. It is not real-time water testing. Sampling, guideline values and classifications are the City of Cape Town's.</p>
+        <div class="cw-sec">Source</div>
+        <p class="cw-p" style="margin:0"><strong>City of Cape Town · Beach Alerts</strong></p>
+        <a class="cw-link" href="https://beachalerts.capetown.gov.za" target="_blank" rel="noopener noreferrer">View full information on Beach Alerts <i data-lucide="external-link" style="width:14px;height:14px;"></i></a>`;
 
-    const alBox = document.getElementById('alert');
-    alBox.classList.toggle('on', !!s.alert);
-    if (s.alert) {
-        document.getElementById('alertTitle').textContent = s.alert.title;
-        document.getElementById('alertBody').textContent = s.alert.body;
-        document.getElementById('alertMeta').textContent = 'Source: City of Cape Town · Beach Alerts. Simulated for this demonstration.';
-    }
-
-    document.getElementById('latestCount').textContent = fmtCount(latest.count);
-    document.getElementById('latestDate').textContent = `${longDate(latest.date)} (${
-        s.capturedOn ? `${st.age} day${st.age === 1 ? '' : 's'} before capture`
-        : st.age === 0 ? 'today' : st.age === 1 ? 'yesterday' : `${st.age} days ago`}) · ${r.label}`;
-    const staleNote = document.getElementById('staleNote');
-    staleNote.hidden = st.kind !== 'stale';
-    if (st.kind === 'stale') staleNote.textContent = `The latest available sample is ${st.age} days old${s.capturedOn ? ' at capture' : ''}. Newer results may be awaiting analysis or publication. Check Beach Alerts for the latest.`;
-
-    renderChart(s);
-
-    document.getElementById('sampleRows').innerHTML = s.samples.slice().reverse().map(p =>
-        `<tr><td>${esc(longDate(p.date))}</td><td class="r num">${fmtCount(p.count)}</td><td>${esc(RESULT[p.result].short)}</td></tr>`
-    ).join('');
-
-    const rows = [
-        ['Rolling 365 days', 'The past 12 months', s.classes.rolling365],
-        ['Summer', 'October to March', s.classes.summer],
-        ['5 years', 'The preceding five years', s.classes.fiveYear],
-    ];
-    document.getElementById('longTerm').innerHTML = rows.map(([n, sub, c]) =>
-        `<div class="lt-row"><div class="lt-name">${n}<small>${sub}</small></div>${c
-            ? `<div class="lt-class" style="color:${CLASS[c].color}"><span class="sq" style="background:${CLASS[c].color}"></span>${CLASS[c].label}</div>`
-            : '<div class="lt-class na">Not captured for this demo</div>'}</div>`
-    ).join('');
-
-    document.getElementById('discussQ').textContent = !s.simulated
-        ? 'Does this preserve the context you would expect when City water-quality information is presented inside a third-party swimming platform?'
-        : st.kind === 'failed'
-            ? 'Does this separate SwimLoading being unable to retrieve results from Beach Alerts having no newer result? Updates for each beach should stay in sync with Beach Alerts and its sampling frequency.'
-            : st.kind === 'stale'
-                ? 'After how long without a result should this appear (three weeks is proposed), and is "No recent result available" the right label?'
-                : 'Is this the appropriate way to present this situation to a swimmer while preserving the context and terminology of Beach Alerts?';
-    document.getElementById('sourceMeta').textContent = s.simulated
-        ? 'Simulated values for this demonstration. Not City results.'
-        : `Big Bay results and classifications captured from Beach Alerts on ${longDate(s.capturedOn)}. Not real-time.`;
-
-    drawIcons();
-}
-
-// Recent samples as bars on a log scale (counts run from 1 to 1,000+), with
-// the National Guidelines single-sample limit of 240 cfu/100 ml drawn as a
-// line. (185 cfu/100 ml is used only in long-term percentile calculations.)
-const SAMPLE_LIMIT = 240;
-function renderChart(s) {
     const top = Math.max(2000, ...s.samples.map(p => p.count));
     const pct = n => Math.log10(Math.max(n, 1) + 1) / Math.log10(top + 1) * 100;
-    const chart = document.getElementById('chart');
-    chart._samples = s.samples;
-    chart.innerHTML =
-        `<div class="band" style="bottom:${pct(SAMPLE_LIMIT)}%"></div>` +
-        s.samples.map((p, i) => {
-            const pr = RESULT[p.result];
-            return `<button class="bar" data-i="${i}" aria-pressed="false" aria-label="${esc(`${longDate(p.date)}: ${fmtCount(p.count)} cfu per 100 ml, ${pr.short}`)}">
-                <span class="v num">${fmtCount(p.count)}</span>
-                <span class="b" style="height:${Math.max(pct(p.count), 3)}%;background:${pr.color}"></span>
-            </button>`;
-        }).join('');
-    let axis = chart.nextElementSibling;
-    if (!axis || !axis.classList.contains('chart-axis')) {
-        axis = document.createElement('div');
-        axis.className = 'chart-axis';
-        chart.after(axis);
-    }
-    axis.innerHTML = `<span>${esc(shortDate(s.samples[0].date))}</span><span>${esc(shortDate(s.samples[s.samples.length - 1].date))} · latest</span>`;
-    selectSample(Math.min(selected, s.samples.length - 1));
+    $('cwChart').innerHTML = `<div class="cw-band" style="bottom:${pct(240)}%"></div>` + s.samples.map((p, i) => `<button type="button" class="cw-bar" data-i="${i}" aria-pressed="false" aria-label="${esc(`${longDate(p.date)}: ${fmtCount(p.count)} cfu per 100 ml, ${RESULT[p.result].short}`)}"><span class="num">${fmtCount(p.count)}</span><span class="b" style="height:${Math.max(pct(p.count) * .85, 3)}%;background:${RESULT[p.result].color}"></span></button>`).join('');
+    selectSample(s.samples.length - 1);
 }
 function selectSample(i) {
-    const chart = document.getElementById('chart');
-    const p = chart._samples[i];
-    if (!p) return;
+    const p = STATES[current].samples[i]; if (!p) return;
     selected = i;
-    chart.querySelectorAll('.bar').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
-    const pr = RESULT[p.result];
-    document.getElementById('readout').innerHTML =
-        `<b>${esc(longDate(p.date))}</b> <span class="t-dim">·</span> <span class="num">${fmtCount(p.count)}</span> <span class="t-dim">cfu/100 ml ·</span> <span style="color:${pr.color};font-weight:700">${esc(pr.short)}</span>`;
+    $('cwChart').querySelectorAll('.cw-bar').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
+    $('cwRead').innerHTML = `<b>${esc(longDate(p.date))}</b> · ${fmtCount(p.count)} cfu/100 ml · <span style="color:${RESULT[p.result].color};font-weight:700">${esc(RESULT[p.result].short)}</span>`;
 }
-document.getElementById('chart').addEventListener('click', e => {
-    const b = e.target.closest('.bar');
-    if (b) selectSample(+b.dataset.i);
-});
 
-// ─── DETAILS: a second screen, not an expanding panel ────────────────────
-// The spot page keeps only the compact City strip. "Details" (or a tap on a
-// sample dot) opens the City's fuller information on its own screen, with a
-// Back button; the browser's Back button works too.
-const screenMain = document.getElementById('screenMain');
-const screenDetail = document.getElementById('screenDetail');
-const moreBtn = document.getElementById('wqMore');
-const backBtn = document.getElementById('detailBack');
-let detailOpen = false;
+// The City screen opens over the spot screen; both Back buttons return.
+let detailOpen = false, spotScroll = 0;
 function showDetail(open, push = true) {
     if (open === detailOpen) return;
     detailOpen = open;
-    screenMain.hidden = open;
-    screenDetail.hidden = !open;
+    if (open) spotScroll = win.scrollY;
+    $('spotView').hidden = open;
+    $('cityView').hidden = !open;
     if (open && push) history.pushState({ cwqDetail: true }, '');
-    document.querySelector('.frame').scrollIntoView({ block: 'start' });
-    (open ? backBtn : moreBtn).focus({ preventScroll: true });
-    drawIcons();
+    win.scrollTo({ top: open ? 0 : spotScroll, behavior: 'instant' });
+    const focusEl = open ? $('cityBack') : $('cityRow');
+    if (focusEl) focusEl.focus({ preventScroll: true });
 }
-function updateMoreLabel() {
-    document.getElementById('wqMoreText').textContent = STATES[current].alert ? 'View alert' : 'Details';
-}
-moreBtn.addEventListener('click', () => showDetail(true));
-backBtn.addEventListener('click', () => { if (history.state && history.state.cwqDetail) history.back(); else showDetail(false); });
+const closeDetail = () => { if (history.state && history.state.cwqDetail) history.back(); else showDetail(false); };
 window.addEventListener('popstate', () => { if (detailOpen) showDetail(false, false); });
-document.getElementById('marks').addEventListener('click', e => {
-    const m = e.target.closest('.mk');
-    if (!m) return;
-    selectSample(+m.dataset.i);
-    showDetail(true);
-});
 
-document.getElementById('tableToggle').addEventListener('click', e => {
-    const btn = e.currentTarget;
-    const t = document.getElementById('sampleTable');
-    t.hidden = !t.hidden;
-    btn.setAttribute('aria-expanded', String(!t.hidden));
-    btn.querySelector('span').textContent = t.hidden ? 'View as table' : 'Hide table';
-});
+// ─── PRESENTER CONTROLS ───────────────────────────────────────────────────
+const spotSwitch = document.getElementById('spotSwitch'), stateSwitch = document.getElementById('stateSwitch');
+spotSwitch.innerHTML = SPOTS.map(s => `<button type="button" class="chip" role="radio" data-id="${s.id}"><span>${esc(s.name)}</span><small>${esc(s.sub)}</small></button>`).join('');
+stateSwitch.innerHTML = STATE_ORDER.map(k => `<button type="button" class="chip state${STATES[k].simulated ? ' sim' : ''}" role="radio" data-state="${k}" aria-label="${esc(STATES[k].name)}"><span class="sw" style="background:${STATE_SWATCH[k]}"></span>${esc(STATES[k].label || STATES[k].name)}</button>`).join('');
 
-// ─── LIVE SWIMLOADING TEMPERATURE ─────────────────────────────────────────
-// Same source as the live spot page: latest_spot_temps. Fails to "Unavailable",
-// never to a guess.
-const sb = (path, extra = {}) => fetch(`${SB_URL}/rest/v1/${path}`, {
-    headers: { apikey: SB_ANON, Authorization: `Bearer ${SB_ANON}`, ...extra },
-});
-async function loadWater() {
-    const t = document.getElementById('cWater'), n = document.getElementById('cWaterNote');
-    try {
-        const r = await sb(`latest_spot_temps?spot_id=eq.${SPOT.id}&select=temp_c,updated_at&limit=1`);
-        const row = (await r.json())[0];
-        if (!row || row.temp_c == null) throw new Error('no reading');
-        t.textContent = `${Number(row.temp_c).toFixed(1)}°C`;
-        n.textContent = 'Recorded by SwimLoading member';
-    } catch (err) {
-        t.textContent = 'Unavailable';
-        t.classList.add('na');
-        n.textContent = 'Water temperature unavailable right now';
-    }
+function noteText() {
+    const s = STATES[current];
+    if (!CITY_SITES[spot.id]) return `<p>${spot.note}</p>`;
+    const q = !s.simulated ? 'Does this row give the context you would expect inside a swimming app?'
+        : current === 'failed' ? 'Is this the right way to say SwimLoading could not retrieve results, as distinct from there being no newer result?'
+        : current === 'stale' ? 'Is three weeks the right point for this label, and is the wording right?'
+        : 'Is this the appropriate way to show this situation in one row?';
+    const hidden = s.alert ? ' While a City alert is active, the Swim Score is hidden on this spot.' : '';
+    return `<p>${spot.note}${hidden} Scroll inside the phone to see the rest of the screen.</p><p><strong>For discussion:</strong> ${q}</p>`;
 }
+function refreshControls() {
+    spotSwitch.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === spot.id)));
+    stateSwitch.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-checked', String(b.dataset.state === current)));
+    document.getElementById('scenBox').hidden = !CITY_SITES[spot.id];
+    document.getElementById('note').innerHTML = noteText();
+}
+// Bring the City row into view so a change of situation can be seen.
+function revealRow() {
+    const row = $('cityRow'); if (!row) return;
+    const r = row.getBoundingClientRect();
+    if (r.bottom > win.innerHeight - 12 || r.top < 0) win.scrollTo({ top: win.scrollY + r.bottom - win.innerHeight + 40, behavior: 'smooth' });
+}
+function leaveDetail() { if (detailOpen) { showDetail(false, false); if (history.state && history.state.cwqDetail) history.replaceState(null, ''); } }
+
+spotSwitch.addEventListener('click', async e => {
+    const b = e.target.closest('.chip'); if (!b || !doc) return;
+    leaveDetail();
+    spot = SPOTS.find(s => s.id === b.dataset.id); source = 'community';
+    refreshControls(); renderCity(); win.scrollTo(0, 0);
+    await loadSpot(); drawAll();
+});
+stateSwitch.addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b || !doc) return;
+    leaveDetail();
+    current = b.dataset.state;
+    refreshControls(); renderCity(); drawAll(); revealRow();
+});
+
+frame.addEventListener('load', async () => {
+    if (!frame.contentDocument || !frame.contentDocument.getElementById('spotView')) return;
+    win = frame.contentWindow; doc = frame.contentDocument;
+    doc.addEventListener('click', async e => {
+        if (e.target.closest('#cityRow')) return showDetail(true);
+        if (e.target.closest('#cityBack')) return closeDetail();
+        const bar = e.target.closest('.cw-bar'); if (bar) return selectSample(+bar.dataset.i);
+        const t = e.target.closest('#cwToggle');
+        if (t) { const tb = $('cwTable'); tb.hidden = !tb.hidden; t.setAttribute('aria-expanded', String(!tb.hidden)); t.textContent = tb.hidden ? 'View as table' : 'Hide table'; return; }
+        const w = e.target.closest('[data-w]'); if (w) { windowDays = w.dataset.w; await loadSpot(); return; }
+        const src = e.target.closest('[data-s]'); if (src) { source = src.dataset.s; await loadSpot(); }
+    });
+    doc.addEventListener('keydown', e => { if (e.key === 'Escape' && detailOpen) closeDetail(); });
+    renderCity(); drawAll();
+    await loadSpot(); drawAll();
+});
 
 // Swimmer engagement: real SwimLoading activity, counted live from
 // temp_logs. Scope is named exactly: Big Bay itself, and the active sea spots
@@ -1071,30 +718,19 @@ async function loadEngagement() {
     }
 }
 
-// Always open on the captured City data. A simulated state appears only when
-// someone selects it on the page, never from a link, a bookmark or a reload.
+// Always opens on Big Bay with the captured City data.
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-
-// Demo view: explain the concept first, then show only the swimmer-facing
-// page. Always starts off; Escape leaves it.
-const demoBtn = document.getElementById('demoBtn');
-function setDemo(on) {
-    document.body.classList.toggle('demo', on);
-    demoBtn.setAttribute('aria-pressed', String(on));
-    demoBtn.querySelector('.lbl').textContent = on ? 'Exit demo view' : 'Demo view';
-    window.scrollTo({ top: 0 });
+refreshControls();
+const phone = frame.parentElement;
+function fitPhone() {
+    const k = Math.min(1, phone.clientWidth / 390);
+    frame.style.transform = `scale(${k})`;
+    frame.style.height = `${phone.clientHeight / k}px`;
 }
-demoBtn.addEventListener('click', () => setDemo(!document.body.classList.contains('demo')));
-// Escape leaves demo view.
-document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
-    if (detailOpen) backBtn.click();
-    else if (document.body.classList.contains('demo')) setDemo(false);
-});
-
-selectState('city');
-loadWater(); loadEngagement();
-drawIcons();
+new ResizeObserver(fitPhone).observe(phone);
+frame.srcdoc = APP_DOC;
+loadEngagement();
+drawAll();
 </script>
 </body>
 </html>
