@@ -187,6 +187,7 @@
         logTemp: 'log',
         events: 'swims',
         you: 'you',
+        myReports: 'you',
         safety: 'you',
         leaderboard: 'you',
         club: 'you'
@@ -194,7 +195,7 @@
     // v1 page each tab opens.
     var PAGE_OF = { today: 'dashboard', spots: 'history', log: 'logTemp', swims: 'events', club: 'club', you: 'you' };
     // Pages reached from You: show a back link.
-    var CHILD_OF_YOU = { safety: 1, leaderboard: 1, club: 1 };
+    var CHILD_OF_YOU = { safety: 1, leaderboard: 1, club: 1, myReports: 1 };
 
     // ── Club tab for swim-club members (Aquasharks swimmers and parents) ─────────────────────────────
     // Club is a main destination for them (this week's sessions, attendance, announcements, progress), so it
@@ -209,7 +210,7 @@
         return TAB_OF[page];
     }
     function isChildOfYou(page) {
-        if (clubTab) return page === 'safety' || page === 'leaderboard' || page === 'events';
+        if (clubTab) return page === 'safety' || page === 'leaderboard' || page === 'events' || page === 'myReports';
         return !!CHILD_OF_YOU[page];
     }
     var backTarget = 'you';
@@ -338,6 +339,7 @@
 
         var swimming =
             (clubTab ? row('waves', 'var(--sl-cyan)', 'Group swims', 'Upcoming swims and who is in the water', "showPage('events')") : '') +
+            row('thermometer', 'var(--sl-cyan)', 'Your reports', 'Water temperatures you have logged', "showPage('myReports')") +
             row('trophy', 'var(--sl-amber)', 'Challenges and board', 'Draws, leaderboard, how to earn points', "showPage('leaderboard')") +
             '<span id="v2IdentityRow"></span>' +
             row('heart-pulse', 'var(--sl-cyan)', 'Health notes', 'Private notes about how you feel after swims', 'openHealthLog()');
