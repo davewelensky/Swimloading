@@ -108,3 +108,27 @@ test('upload: an export alone works (no model call), an export with the report m
   await assert.rejects(parseUpload({}), (e) => e.code === 'file_missing');
   await assert.rejects(parseUpload({ exportBase64: b64(new Uint8Array(buildExportZip({ omit: ['Phases'] }))) }), (e) => e.code === 'export_unrecognised' && e.status === 400);
 });
+
+// ------------------------------------------------------------------ large exports: parsed in the browser, only the numbers are sent
+import { exportDataProblem } from '../api/_lib/lab-report/workflow.js';
+test('upload: extracted export numbers work like the zip, with no model call and a small request', async () => {
+  const ex = await parseEoExport(zip(), { filename: 'f.zip' }), json = JSON.stringify(ex);
+  assert.ok(json.length < 100000, 'about 20 KB, nowhere near the 4.5 MB request limit: ' + json.length);
+  let calls = 0; const viaData = await parseUpload({ exportData: JSON.parse(json), swimmerName: 'Test Swimmer' }, { callModel: async () => { calls++; return {}; } });
+  const viaZip = await parseUpload({ exportBase64: Buffer.from(zip()).toString('base64'), swimmerName: 'Test Swimmer' }, {});
+  assert.equal(calls, 0); assert.equal(viaData.exportInfo.laps, 3);
+  assert.deepEqual(viaData.analysis.leftRight.byLap, viaZip.analysis.leftRight.byLap, 'the same numbers either way');
+  assert.equal(viaData.analysis.handPathReading.left.maxDepthCm.range.join(), viaZip.analysis.handPathReading.left.maxDepthCm.range.join());
+});
+test('upload: malformed export numbers fail cleanly with a reason, never a crash', async () => {
+  const ex = await parseEoExport(zip());
+  for (const [name, mut] of [['no laps', (x) => { x.laps = []; }], ['bad lap', (x) => { x.laps[0].left = null; }], ['no force field', (x) => { x.forceField = null; }], ['no phases', (x) => { delete x.phases; }], ['huge', (x) => { x.junk = 'x'.repeat(500000); }]]) {
+    const bad = JSON.parse(JSON.stringify(ex)); mut(bad); assert.ok(exportDataProblem(bad), name);
+    await assert.rejects(parseUpload({ exportData: bad }), (e) => e.code === 'export_invalid' && e.status === 400, name);
+  }
+  assert.equal(exportDataProblem(JSON.parse(JSON.stringify(ex))), null);
+});
+test('the builder reads the zip in the browser and no longer depends on a CDN zip library', async () => {
+  const fs = await import('node:fs'), app = fs.readFileSync(new URL('../aquasharks-lab/report-builder/app.js', import.meta.url), 'utf8'), html = fs.readFileSync(new URL('../aquasharks-lab-report-builder.html', import.meta.url), 'utf8');
+  assert.match(app, /payload\.export_data = await parseEoExport\(/); assert.doesNotMatch(app, /payload.export_base64|exportToBase64/); assert.doesNotMatch(html, /fflate/);
+});

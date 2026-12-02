@@ -13,6 +13,7 @@ import { fmtDate } from '../analysis/language.js';
 import { baselineFrom, comparability, progressRows, rankPrevious, sessionKey } from '../analysis/progress.js';
 import { retestWeeks, retestDate, RETEST_WEEKS, isReturning } from '../analysis/plan.js';
 import { setHandPathField } from '../analysis/hand-path.js';
+import { parseEoExport } from '../analysis/parser/eo-export.js';
 
 const SUPABASE_URL = 'https://szgkzuswelntnevobnoh.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6Z2t6dXN3ZWxudG5ldm9ibm9oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgxODY1NTUsImV4cCI6MjA4Mzc2MjU1NX0.UfKqj2OZ-XeyzCy-MZYZqsDWjn_4EKrhgCFR8eIK2NA';
@@ -116,17 +117,8 @@ function uploadView(err) {
 }
 
 /* ---------------------------------------------------------------- parse */
-// Vercel rejects request bodies over 4.5 MB (HTTP 413) and base64 adds a third. The parser never reads the EO export's
-// FPvsTime workbook (100 Hz force series, ~2 MB), so a large export is re-zipped without it before upload.
-function u8ToBase64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
-async function exportToBase64(file) {
-  const raw = await toBase64(file);
-  if (raw.length < 2400000 || !window.fflate) return raw;
-  try {
-    const kept = window.fflate.unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: (f) => !/_FPvsTime\.xlsx$/i.test(f.name) });
-    return u8ToBase64(window.fflate.zipSync(kept, { level: 0 }));
-  } catch (e) { console.warn('Could not slim the EO export, sending it as is', e); return raw; }
-}
+// Vercel rejects request bodies over 4.5 MB (HTTP 413) and EO's data export is often 3-10 MB, so the zip is read here, in the browser, with the same
+// parser the server uses, and only the extracted numbers (about 20 KB) are sent.
 function toBase64(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); }); }
 /** Bounding boxes (canvas px) of the images drawn on a page, from pdf.js's operator list (tracks the current transform matrix). */
 async function imageBoxes(page, vp) {
@@ -172,7 +164,10 @@ async function runParse() {
     S.filename = (picked || pickedExport).name; S.id = null; S.published = null; S.fileB64 = null; S.exportB64 = null; S.prevList = null; S.prevCands = null; S.matchFor = null; S.exportInfo = null;
     const payload = { filename: picked ? picked.name : undefined, export_filename: pickedExport ? pickedExport.name : undefined, swimmer_name: form.name || undefined };
     if (picked) { S.fileB64 = await toBase64(picked); payload.file_base64 = S.fileB64; }
-    if (pickedExport) { S.exportB64 = await exportToBase64(pickedExport); payload.export_base64 = S.exportB64; }
+    if (pickedExport) {
+      try { payload.export_data = await parseEoExport(new Uint8Array(await pickedExport.arrayBuffer()), { filename: pickedExport.name }); }
+      catch (e) { return uploadView(e && e.code === 'export_unrecognised' ? e.message : 'That zip could not be read as an EO data export: ' + (e && e.message ? e.message : e)); }
+    }
     mark(1);
     // the PDF's pictures are only read by the model when there is no data export (the export already holds the exact numbers)
     if (picked && !pickedExport && /\.pdf$/i.test(picked.name)) payload.page_images = await Promise.race([renderPdfPages(picked), new Promise((res) => setTimeout(() => res([]), 40000))]);
