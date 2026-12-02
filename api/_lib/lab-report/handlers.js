@@ -35,7 +35,7 @@ export function makeAdminHandler({ store, auth, callModel = null, publicBase }) 
       if (!userId) return json(res, 403, { error: 'not_an_admin' });
 
       if (b.action === 'parse') {
-        const out = await parseUpload({ fileBase64: b.file_base64, filename: b.filename, exportBase64: b.export_base64, exportFilename: b.export_filename, pageImages: b.page_images, swimmerName: b.swimmer_name }, { callModel });
+        const out = await parseUpload({ fileBase64: b.file_base64, filename: b.filename, exportBase64: b.export_base64, exportData: b.export_data, exportFilename: b.export_filename, pageImages: b.page_images, swimmerName: b.swimmer_name }, { callModel });
         return json(res, 200, out);
       }
 

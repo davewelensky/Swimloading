@@ -24,7 +24,10 @@ const fail = (code, status = 400, detail) => Object.assign(new Error(detail || c
 export async function parseUpload(input, deps = {}) {
   // Two optional inputs, at least one required: the EO data export (a zip: the numbers) and the EO report (PDF or Word: EO's targets and wording).
   const b64 = typeof input.fileBase64 === 'string' ? input.fileBase64 : '', xb64 = typeof input.exportBase64 === 'string' ? input.exportBase64 : '';
-  if (!b64 && !xb64) throw fail('file_missing');
+  // A data export is often several MB (over Vercel's 4.5 MB request limit), so the builder reads the zip in the browser with the same parser and
+  // sends only the extracted numbers (about 20 KB). The zip itself can still be sent when it is small (tests, scripts).
+  const xdata = input.exportData && typeof input.exportData === 'object' ? input.exportData : null;
+  if (!b64 && !xb64 && !xdata) throw fail('file_missing');
   if (b64.length > MAX_UPLOAD_BYTES * 1.4 || xb64.length > MAX_UPLOAD_BYTES * 1.4) throw fail('file_too_large', 413);
   const now = (deps.now || (() => new Date().toISOString()))();
 
@@ -41,6 +44,13 @@ export async function parseUpload(input, deps = {}) {
   }
 
   let exportInfo = null;
+  if (xdata) {
+    const bad = exportDataProblem(xdata); if (bad) throw fail('export_invalid', 400, bad);
+    let done;
+    try { done = applyEoExport(analysis, JSON.parse(JSON.stringify(xdata))); } catch (e) { throw fail('export_invalid', 400, 'The EO export numbers could not be used: ' + (e && e.message ? e.message : e)); }
+    exportInfo = { swimId: xdata.swimId || null, laps: xdata.laps.length, strokesLeft: xdata.summary.strokesLeft, strokesRight: xdata.summary.strokesRight, applied: done.applied.length, issues: done.issues };
+    sha256 = sha256 || crypto.createHash('sha256').update(JSON.stringify(xdata)).digest('hex');
+  }
   if (xb64) {
     const xbytes = new Uint8Array(Buffer.from(xb64, 'base64'));
     let ex;
@@ -52,7 +62,7 @@ export async function parseUpload(input, deps = {}) {
   }
 
   // Image labels (the model reads printed text in the report's images) are only needed when there is no export: the export holds the exact numbers.
-  if (r && r.layout && deps.callModel && !xb64) {
+  if (r && r.layout && deps.callModel && !xb64 && !xdata) {
     let src = null;
     if (r.format === 'DOCX') src = r.imageData && r.imageData.length ? { images: r.imageData.map((x) => ({ base64: Buffer.from(x.bytes).toString('base64'), mediaType: x.mediaType })) } : null;
     else if (input.pageImages && input.pageImages.length) src = { images: input.pageImages.slice(0, 12).map((p) => ({ base64: p.base64, mediaType: p.mediaType || 'image/jpeg' })) };
@@ -61,6 +71,20 @@ export async function parseUpload(input, deps = {}) {
   }
   if (input.swimmerName && input.swimmerName.trim()) analysis.swimmer.name = input.swimmerName.trim().slice(0, 120);
   return { analysis, diagnostics, layout, format, sha256, vision, exportInfo };
+}
+
+/** Is this plausibly the output of parseEoExport? Returns the problem, or null. The browser is an admin's, but a malformed object must fail cleanly, not crash the merge. */
+export function exportDataProblem(x) {
+  const num = (v) => v == null || typeof v === 'number';
+  if (JSON.stringify(x).length > 400000) return 'The EO export numbers are larger than expected.';
+  if (!x.summary || typeof x.summary !== 'object' || !Array.isArray(x.laps) || !x.laps.length || x.laps.length > 200) return 'The EO export numbers have no laps.';
+  if (!x.laps.every((l) => l && typeof l.lap === 'number' && l.left && l.right && num(l.left.ppsW) && num(l.right.ppsW))) return 'The EO export lap table is malformed.';
+  for (const k of ['left', 'right']) {
+    if (!x.forceField || !x.forceField[k] || !Array.isArray(x.forceField[k].byLap)) return 'The EO export force field is malformed.';
+    if (!x.handPath || !x.handPath[k] || !Array.isArray(x.handPath[k].byLap)) return 'The EO export hand path is malformed.';
+    if (!x.phases || !Array.isArray(x.phases[k])) return 'The EO export stroke phases are malformed.';
+  }
+  return null;
 }
 
 /** Validate what the browser sends back and strip derived layers (they are recomputed from source + coach review). */
