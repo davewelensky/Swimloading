@@ -146,3 +146,33 @@ test('an unrelated valid-event fixture is NOT flagged as a duplicate of the dupl
   const match = computeDuplicateScore(unrelated.candidate, a.candidate);
   assert.equal(match.possibleDuplicate, false);
 });
+
+// 2026-11-11. On a club's events LISTING the heading says "Events" and each
+// event's name exists only in JSON-LD — which is the name that gets
+// published. The classifier used to be handed the heading, so no title rule
+// could ever see "Sip, Savour & Dine" from Point Water Sports Club.
+test('title rules judge the JSON-LD name that will be published, not the page heading', async () => {
+  const { makeLiveSourceRecord } = await import('../src/domain/source-record.js');
+  const { runExtractionPipeline } = await import('../src/jobs/extract-pipeline.js');
+  const page = (name: string) => `<!doctype html><html lang="en"><head><title>Events</title>
+<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'Event', name,
+    startDate: '2026-11-12T18:00:00+02:00', url: 'https://pwsc.example/event/x/',
+  })}</script></head><body><h1>Events</h1></body></html>`;
+  const run = (name: string) =>
+    runExtractionPipeline(
+      makeLiveSourceRecord('src-club', 'https://pwsc.example/pwc-events/', page(name)),
+      { sourceType: 'club', countryCode: 'ZA' },
+      { now: new Date('2026-11-04T12:00:00Z') }
+    );
+
+  const dinner = run('Sip, Savour &#038; Dine');
+  assert.equal(dinner.classification.eligible, false);
+  assert.equal(dinner.confidence.recommendation, 'rejected', 'a rejected recommendation is what blocks auto-publish');
+  assert.equal(dinner.candidate.canonicalName, 'Sip, Savour & Dine');
+
+  // The same page shape with a real swim still goes through for review.
+  const swim = run('Open Water Swim');
+  assert.equal(swim.classification.eligible, true);
+  assert.notEqual(swim.confidence.recommendation, 'rejected');
+});

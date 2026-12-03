@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CandidateEvent } from '../domain/candidate-event.js';
 import type { ConfidenceBreakdown } from '../confidence/score.js';
-import { editionYearForKey, unknownYearKeyFor } from '../domain/candidate-key.js';
+import { buildCandidateKey, editionYearForKey, unknownYearKeyFor } from '../domain/candidate-key.js';
+import { legacyUndecodedCanonicalName } from '../normalize/text.js';
 import {
   toCandidateDistanceRows,
   toCandidateEventRow,
@@ -186,6 +187,8 @@ export interface PersistResult {
   // one. Surfaced so a backfill run can report how many rows it healed
   // rather than leaving the effect invisible.
   unknownYearRow: 'reclaimed' | 'retired' | 'none';
+  // The same, for the row stored under this candidate's pre-decoding name.
+  undecodedNameRow: 'reclaimed' | 'retired' | 'none';
 }
 
 // Reunites a candidate with the row it had while its date was unreadable.
@@ -256,6 +259,72 @@ async function reclaimUnknownYearRow(
   return 'retired';
 }
 
+// The same reunion, for a different reason the key can move: the NAME.
+//
+// Until 2026-11-11 a name read out of JSON-LD was stored with its HTML
+// entities and URL escapes intact ("Sip, Savour &#038; Dine"), and the key
+// hashes the name — so "038" was part of the row's identity. Decoding the
+// name moves the key, and without this the next crawl would insert a clean
+// twin beside every affected row, each one `pending` and free to publish a
+// second copy of an event that is already live (28 candidates, CADDA's
+// en-dash titles among them).
+//
+// Same rules as the unknown-year reclaim: re-key in place when the decoded
+// row does not exist yet, so the review decision stays attached; retire the
+// undecoded one only if nobody has decided it; never overwrite a verdict.
+async function reclaimUndecodedNameRow(
+  db: SupabaseClient,
+  candidate: CandidateEvent,
+  sourceId: string
+): Promise<'reclaimed' | 'retired' | 'none'> {
+  const legacyName = legacyUndecodedCanonicalName(candidate.originalName);
+  if (!legacyName || legacyName === candidate.canonicalName) return 'none';
+
+  const legacyKey = buildCandidateKey({
+    sourceUrl: candidate.sourceUrl,
+    name: legacyName,
+    startDate: candidate.startDate,
+    dateConfirmed: candidate.dateConfirmed,
+  });
+  if (legacyKey === candidate.candidateKey) return 'none';
+
+  const { data: orphan, error: orphanErr } = await db
+    .from('discovery_candidate_events')
+    .select('id, candidate_status')
+    .eq('source_id', sourceId)
+    .eq('candidate_key', legacyKey)
+    .maybeSingle();
+  fail('reclaimUndecodedNameRow/findOrphan', orphanErr);
+  if (!orphan) return 'none';
+
+  const { data: decoded, error: decodedErr } = await db
+    .from('discovery_candidate_events')
+    .select('id')
+    .eq('source_id', sourceId)
+    .eq('candidate_key', candidate.candidateKey)
+    .maybeSingle();
+  fail('reclaimUndecodedNameRow/findDecoded', decodedErr);
+
+  if (!decoded) {
+    const { error: rekeyErr } = await db
+      .from('discovery_candidate_events')
+      .update({ candidate_key: candidate.candidateKey })
+      .eq('id', orphan.id);
+    fail('reclaimUndecodedNameRow/rekey', rekeyErr);
+    return 'reclaimed';
+  }
+
+  if (orphan.candidate_status !== 'pending' && orphan.candidate_status !== 'needs_review') {
+    return 'none';
+  }
+  const { error: retireErr } = await db
+    .from('discovery_candidate_events')
+    .update({ candidate_status: 'duplicate', updated_at: new Date().toISOString() })
+    .eq('id', orphan.id);
+  fail('reclaimUndecodedNameRow/retire', retireErr);
+  return 'retired';
+}
+
 // Writes one candidate and its children. Idempotent by design:
 //   * the candidate upserts on (source_id, candidate_key)
 //   * children are deleted then re-inserted, because distances and
@@ -274,6 +343,7 @@ export async function persistCandidate(
   // Must run BEFORE the upsert: on the reclaim path it re-keys the existing
   // row so that this upsert lands on it rather than inserting a twin.
   const unknownYearRow = await reclaimUnknownYearRow(db, candidate, sourceId);
+  const undecodedNameRow = await reclaimUndecodedNameRow(db, candidate, sourceId);
 
   const { data, error } = await db
     .from('discovery_candidate_events')
@@ -313,6 +383,7 @@ export async function persistCandidate(
     distancesWritten: distanceRows.length,
     evidenceWritten: evidenceRows.length,
     unknownYearRow,
+    undecodedNameRow,
   };
 }
 

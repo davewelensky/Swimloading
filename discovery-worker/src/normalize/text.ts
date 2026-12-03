@@ -8,8 +8,120 @@ export function cleanText(text: string | null): string | null {
   return cleaned.length > 0 ? cleaned : null;
 }
 
+// ── Undecoded characters ────────────────────────────────────────────────
+//
+// cheerio decodes entities in element text, so an <h1> arrives clean. A
+// JSON-LD block does not go through that: its script body is raw text, and
+// WordPress event plugins write the HTML-escaped title straight into the
+// "name" field. Every undecoded name in the catalogue on 2026-11-11 came in
+// that way (28 of 28 candidates had extraction_method = 'jsonld'):
+//
+//   "Sip, Savour &#038; Dine"                           Point Water Sports Club
+//   "Sip, Savour %26 Dine"                              Durban Undersea Club
+//   "YOG DAKAR 2026 &#8211; SENEGAL &#8211; NATACION"   CADDA
+//   "Turks &amp; Caicos Race for the Conch"             Active.com
+//
+// and each became a title, a series name and a permanent slug
+// (sip-savour-038-dine-2026). Nothing here invents content: an entity is
+// replaced by the character it stands for, and anything not recognised is
+// left exactly as it was found.
+
+// Named entities worth knowing by name. Numeric forms (&#038; &#x2013;)
+// need no table. Deliberately not the full HTML5 list of ~2,200: these are
+// the ones that occur in event names and place names, and an unknown name
+// falls through untouched rather than being guessed at.
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+  ndash: '–', mdash: '—', hellip: '…', middot: '·', bull: '•',
+  lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»',
+  deg: '°', copy: '©', reg: '®', trade: '™', euro: '€', pound: '£',
+  frac12: '½', frac14: '¼', frac34: '¾', times: '×', ordm: 'º', ordf: 'ª',
+  iexcl: '¡', iquest: '¿', szlig: 'ß',
+  agrave: 'à', aacute: 'á', acirc: 'â', atilde: 'ã', auml: 'ä', aring: 'å', aelig: 'æ',
+  ccedil: 'ç', egrave: 'è', eacute: 'é', ecirc: 'ê', euml: 'ë',
+  igrave: 'ì', iacute: 'í', icirc: 'î', iuml: 'ï', ntilde: 'ñ',
+  ograve: 'ò', oacute: 'ó', ocirc: 'ô', otilde: 'õ', ouml: 'ö', oslash: 'ø',
+  ugrave: 'ù', uacute: 'ú', ucirc: 'û', uuml: 'ü', yacute: 'ý', yuml: 'ÿ',
+  Agrave: 'À', Aacute: 'Á', Acirc: 'Â', Atilde: 'Ã', Auml: 'Ä', Aring: 'Å', AElig: 'Æ',
+  Ccedil: 'Ç', Egrave: 'È', Eacute: 'É', Ecirc: 'Ê', Euml: 'Ë',
+  Igrave: 'Ì', Iacute: 'Í', Icirc: 'Î', Iuml: 'Ï', Ntilde: 'Ñ',
+  Ograve: 'Ò', Oacute: 'Ó', Ocirc: 'Ô', Otilde: 'Õ', Ouml: 'Ö', Oslash: 'Ø',
+  Ugrave: 'Ù', Uacute: 'Ú', Ucirc: 'Û', Uuml: 'Ü', Yacute: 'Ý',
+};
+
+function codePointOrNull(code: number): string | null {
+  // Control characters, surrogates and out-of-range values are not text a
+  // title can contain; leaving the entity visible is better than emitting
+  // a character nobody can see.
+  if (!Number.isInteger(code) || code < 0x20 || code > 0x10ffff) return null;
+  if (code >= 0x7f && code <= 0x9f) return null;
+  if (code >= 0xd800 && code <= 0xdfff) return null;
+  return String.fromCodePoint(code);
+}
+
+function decodeEntitiesOnce(text: string): string {
+  return text.replace(/&(#[xX][0-9a-fA-F]{1,6}|#[0-9]{1,7}|[A-Za-z][A-Za-z0-9]{1,9});/g, (whole, body: string) => {
+    if (body[0] === '#') {
+      const hex = body[1] === 'x' || body[1] === 'X';
+      const decoded = codePointOrNull(parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10));
+      return decoded ?? whole;
+    }
+    return NAMED_ENTITIES[body] ?? whole;
+  });
+}
+
+// HTML entities -> the characters they stand for. Safe on any extracted
+// text, URLs included (an href copied out of markup carries &amp; too).
+// Repeated because double-escaping is common in the wild — "&amp;#8211;"
+// is one en dash that was escaped twice — and bounded so it always ends.
+export function decodeHtmlEntities(text: string): string {
+  let out = text;
+  for (let pass = 0; pass < 3 && out.includes('&'); pass++) {
+    const next = decodeEntitiesOnce(out);
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
+// Percent-escapes in a NAME -> the characters they stand for: "%26" is an
+// ampersand that was URL-encoded on its way into a JSON-LD field.
+//
+// For names and prose ONLY. Never call this on a URL: there "%26" is
+// doing a job, and decoding it changes which page the URL points at.
+//
+// Three guards, because a percent sign also appears in honest text:
+//   * a run is decoded only if it is valid UTF-8 as a whole — "%E2%80%93"
+//     is an en dash, a lone "%E2" is not anything;
+//   * the result may not contain a control character;
+//   * the result may not be an ASCII letter or digit. No encoder escapes
+//     those, so "%50" in "50%50 relay" is not an escaped "P" — it is text.
+export function decodePercentEscapes(text: string): string {
+  if (!text.includes('%')) return text;
+  return text.replace(/(?:%[0-9A-Fa-f]{2})+/g, (run) => {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(run);
+    } catch {
+      return run;
+    }
+    if (/[\u0000-\u001f\u007f-\u009f]/.test(decoded)) return run;
+    if (/[A-Za-z0-9]/.test(decoded)) return run;
+    return decoded;
+  });
+}
+
+// What an event NAME goes through before it is stored: both decodings,
+// then the ordinary whitespace cleanup. The single place a name is made
+// presentable, so the JSON-LD path, the table path and the AI path cannot
+// disagree about what "&#038;" means.
+export function decodeDisplayText(text: string | null): string | null {
+  if (!text) return null;
+  return cleanText(decodeHtmlEntities(decodePercentEscapes(text)));
+}
+
 export function truncateSummary(text: string | null, maxLength = 280): string | null {
-  const cleaned = cleanText(text);
+  const cleaned = cleanText(text ? decodeHtmlEntities(text) : text);
   if (!cleaned) return null;
   if (cleaned.length <= maxLength) return cleaned;
   return `${cleaned.slice(0, maxLength - 1).trimEnd()}…`;
@@ -50,8 +162,8 @@ const TITLE_SUFFIX_RULES: { re: RegExp; why: string }[] = [
   { re: /\s+[–—-]\s+[\p{L}'.\s]{2,40},\s*[\p{L}\s]{2,40}\s*$/u, why: 'trailing city, region' },
 ];
 
-export function deriveCanonicalName(originalName: string | null): string | null {
-  let name = cleanText(originalName);
+function stripTitleSuffixes(cleaned: string | null): string | null {
+  let name = cleaned;
   if (!name) return name;
 
   // Applied repeatedly: active.com stacks a location AND a date, and each
@@ -72,6 +184,22 @@ export function deriveCanonicalName(originalName: string | null): string | null 
   }
 
   return cleanText(name);
+}
+
+export function deriveCanonicalName(originalName: string | null): string | null {
+  // Decoded FIRST, so the suffix rules see the dash that "&#8211;" stands
+  // for rather than its digits, and so the stored name — which becomes the
+  // public title and the slug — never carries an escape.
+  return stripTitleSuffixes(decodeDisplayText(originalName));
+}
+
+// The name this candidate WOULD have been given before names were decoded
+// (i.e. before 2026-11-11). Exists for one caller: db/persist.ts uses it to
+// find the row a candidate was stored under while its name still read
+// "Sip, Savour &#038; Dine", so the decoded name updates that row instead
+// of inserting a twin beside it. Not for display, ever.
+export function legacyUndecodedCanonicalName(originalName: string | null): string | null {
+  return stripTitleSuffixes(cleanText(originalName));
 }
 
 // A name that is not a name.
@@ -144,8 +272,25 @@ const NOT_A_NAME: { test: RegExp; why: string }[] = [
     // "Corporate Teams". Who you enter AS, not what you enter. Anchored to
     // the whole string on purpose — a real race called "Team Relay Swim"
     // or "Cape Town Corporate Challenge" must survive.
-    test: /^(?:non[-\s]?)?(?:company|corporate|club|school|social)\s+teams?$/i,
+    // "Family Teams" added 2026-11-11: the Midmar Mile's own entry page
+    // lists it beside the company ones, and it was live as a swim.
+    test: /^(?:non[-\s]?)?(?:company|corporate|club|school|social|family)\s+teams?$/i,
     why: 'an entry classification rather than a swim',
+  },
+  {
+    // Page furniture a model transcribed as an event because it sat in the
+    // slot where an event name goes. "Coming Soon!" and "CLASSIFIED" were
+    // both live on 2026-11-11, read off the Across the Lake Swim series
+    // page. Whole-string only: "Coming Soon Swim Series" would be a name.
+    test: /^(?:coming\s+soon|to\s+be\s+(?:announced|confirmed)|tba|tbc|classified)[\s!.…]*$/i,
+    why: 'a placeholder rather than the name of a swim',
+  },
+  {
+    // The whole name is one activity word: "Swim", "Run". Both were live on
+    // 2026-11-11. A leg of something, or a column heading — never what a
+    // swim is called. Whole-string only, so "Swim the Loop" is untouched.
+    test: /^(?:swim|run|bike|ride|walk)$/i,
+    why: 'a bare activity word rather than the name of a swim',
   },
 ];
 

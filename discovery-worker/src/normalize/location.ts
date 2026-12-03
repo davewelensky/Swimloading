@@ -4,6 +4,7 @@ import {
   COUNTRY_NAME_TO_CODE,
   ISO_ALPHA2,
 } from './country-names.js';
+import { decodeHtmlEntities } from './text.js';
 
 // Every "we couldn't work out the country" warning starts with this, so
 // mergeLocations can drop it when the other parser did work it out.
@@ -126,8 +127,15 @@ function subdivisionPlausibleAt(utcOffset: string | null | undefined): boolean {
   return minutes === null || minutes <= 0;
 }
 
+// Every string here comes out of a JSON-LD block, which cheerio hands over
+// raw — so an HTML-escaped venue arrives as "Rosen Aquatic &amp; Fitness
+// Center" and was being stored, and shown, exactly like that. Entities
+// only: these are place names, and a percent sign in one is just a percent
+// sign.
 function toNullableString(v: unknown): string | null {
-  return typeof v === 'string' && v.trim().length > 0 ? v.trim() : null;
+  if (typeof v !== 'string') return null;
+  const decoded = decodeHtmlEntities(v).trim();
+  return decoded.length > 0 ? decoded : null;
 }
 
 function toNullableNumber(v: unknown): number | null {

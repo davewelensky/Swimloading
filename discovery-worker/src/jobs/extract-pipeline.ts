@@ -28,6 +28,10 @@ export interface SourceContext {
   languageCodes?: readonly string[] | null;
 }
 
+function publishedNameFrom(raw: unknown): string | null {
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null;
+}
+
 function pathOf(url: string): string | null {
   try {
     return decodeURIComponent(new URL(url).pathname);
@@ -55,12 +59,23 @@ export function runExtractionPipeline(
   // curated type. Without these every live candidate classified as
   // 'unclassified', which scoreCandidate treats as a hard veto — good
   // events with perfect dates and JSON-LD were being force-rejected.
+  //
+  // The TITLE the classifier judges must be the name that will be
+  // published, and buildCandidateEvent takes that from JSON-LD first. Until
+  // 2026-11-11 the classifier was handed the page's <h1> instead, so on a
+  // club's events LISTING ("Events" in the heading, each event only in
+  // JSON-LD) the title rules were reading the wrong words: Point Water
+  // Sports Club's "Sip, Savour & Dine" could never have been caught by one.
+  // The heading is still read — as body text, where it can corroborate an
+  // open-water event but cannot be mistaken for the event's own name.
+  const jsonldName = publishedNameFrom(jsonld.events[0]?.name);
+  const headingAsBody = jsonldName && htmlExtraction.titleText !== jsonldName ? htmlExtraction.titleText : null;
   const classification = classifyEvent({
     categoryHint: htmlExtraction.categoryHint,
     waterBodyHint: htmlExtraction.waterBodyHint,
     hasSeparateSwimEntry: htmlExtraction.hasSeparateSwimEntry,
-    titleText: htmlExtraction.titleText,
-    descriptionText: htmlExtraction.descriptionText,
+    titleText: jsonldName ?? htmlExtraction.titleText,
+    descriptionText: [htmlExtraction.descriptionText, headingAsBody].filter(Boolean).join(' ') || null,
     urlPath: pathOf(source.sourceUrl),
     sourceType: context.sourceType ?? null,
   });

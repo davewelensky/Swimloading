@@ -141,3 +141,178 @@ test('"Swim Classic" is a race, not a swimming class', () => {
     assert.notEqual(r.classification, 'no_actual_opportunity', t);
   }
 });
+
+// ── Title rules, second pass (2026-11-11) ──────────────────────────────
+//
+// Three things were on the homepage as swims: "Uinnin toimitsijakoulutus
+// (2.lk) In English" (an officials' course, held on Teams), "Workshop
+// Ledenbinding" (a Dutch federation workshop) and "Sip, Savour & Dine" (a
+// club dinner, twice). A sweep of every live title found 91 of 703 that the
+// title alone identifies as not a swim. Each list below is those titles,
+// verbatim, with the source they came from.
+
+const titleOnly = (t: string, sourceType: string | null = 'governing_body') =>
+  classifyEvent({ ...base, titleText: t, descriptionText: null, urlPath: null, sourceType });
+
+test('the three rows that prompted this are all rejected on the title', () => {
+  for (const t of [
+    'Uinnin toimitsijakoulutus (2.lk) In English',
+    'Uinnin TASO 1 -valmentajakoulutus',
+    'Workshop Ledenbinding',
+    'Sip, Savour & Dine',
+  ]) {
+    const r = titleOnly(t);
+    assert.equal(r.eligible, false, t);
+    assert.match(r.reasons[0] ?? '', /^title /, `${t} must be decided by a title rule`);
+  }
+});
+
+test('a workshop, seminar, webinar or congress is not a swim you enter', () => {
+  for (const t of [
+    'Workshop Ledenbinding',                              // KNZB
+    'KNZB Congres 2026',                                  // KNZB
+    'Uinnin huippuvalmentajaseminaari',                   // Uimaliitto — one compound word
+    'Webinaari: Uimahyppääjän pelkojen valmentaminen, ennaltaehkäiseminen ja hoitaminen',
+    'Swim Coaches & Teachers Conference 2023',            // Swimming New Zealand
+    'Domarutbildning i simning (1. kl)',                  // Uimaliitto, in Swedish
+  ]) {
+    const r = titleOnly(t);
+    assert.equal(r.classification, 'no_actual_opportunity', t);
+  }
+});
+
+test('a pool course stated in words marks a pool meet', () => {
+  for (const t of [
+    '2026 SLOS Pumpkin Pie Invite Dual Sanction SCY Meet',   // U.S. Masters Swimming
+    '2027 Santa Rosa Masters SCY Resolution Meet',
+    'Pitkän radan mastersmestaruusuinnit 2027',              // FI: long course
+    'Lyhyen radan Suomen Mestaruusuinnit 2026',              // FI: short course
+    'SELECTIVO MUNDIAL 25 MTS 2026 – NATACION',              // CADDA writes metres as "MTS"
+  ]) {
+    assert.equal(titleOnly(t).classification, 'pool_only', t);
+  }
+});
+
+test('"Long Course" in a title is not a pool: Long Course Weekend is a swim', () => {
+  for (const t of ['Long Course Weekend Wales Swim', 'USMS Nationals — Long', 'Short Course Sea Swim']) {
+    const r = titleOnly(t);
+    assert.doesNotMatch(r.reasons[0] ?? '', /^title /, t);
+  }
+});
+
+test('other disciplines a club or federation calendar lists', () => {
+  for (const t of [
+    'Slovakia Synchro',                          // Uimaliitto
+    'PADI Open Water Scuba Course',              // PWSC — says "open water", is scuba
+    'Open Water Scuba Course',
+    'Molchanovs Wave 1 – Beginner Freediver Course',
+    'Sodwana Bay Freediving Club Trip',          // DUC
+    'DUC Spearfishing Combo Comp 2026',
+    'SA Surf Ski Champs',
+  ]) {
+    const r = titleOnly(t, 'club');
+    assert.equal(r.eligible, false, t);
+    assert.equal(r.classification, 'pool_only', t);
+  }
+});
+
+test('a club social is not a swim — when the title names no swim', () => {
+  for (const t of [
+    'Sip, Savour & Dine',
+    'Sip, Savour &#038; Dine',                   // as Point Water Sports Club printed it
+    'Sip, Savour %26 Dine',                      // as Durban Undersea Club printed it
+    'Point Water Sports Club Beer Festival 2024',
+    'Reef and Beach Cleanup',
+    'Reef %26 Beach Clean',
+    'Nurdle Beach Clean up Competition',
+    'Year End Prize Giving',
+    'Club AGM',
+  ]) {
+    const r = titleOnly(t, 'club');
+    assert.equal(r.classification, 'no_actual_opportunity', t);
+    assert.match(r.reasons[0] ?? '', /names no swim/, t);
+  }
+});
+
+test('a running or walking event is not a swim — when the title names no swim', () => {
+  for (const t of [
+    'São Silvestre de Lisboa',                   // RaceFinder.pt: 36 of these were live
+    'São Silvestre El Corte Inglés',
+    'São Silvestre de Leiria',
+    'Carrera Chespirito 5k',                     // Tri Tour México
+    'Daimler Truck 5K — Carrera por la Cura 2026',
+    'Carrera y Caminata CANACO Ciudad Obregón 2026',
+    'San Ildefonso Green Walker Trail Series',
+    'Zumba Gold IVC, Fall 2 (ID #26930)',        // Active.com
+  ]) {
+    const r = titleOnly(t, 'organiser');
+    assert.equal(r.classification, 'no_actual_opportunity', t);
+  }
+});
+
+// THE GUARD. Every word in that last family also turns up beside a real
+// swim, so the rule only fires when the title has no swim vocabulary at
+// all. These are the titles it must leave alone.
+test('a swim that also names a meal, a run or a clean-up survives', () => {
+  for (const t of [
+    "New Year's Day Dip & Brunch",
+    'Sunrise Swim and Braai',
+    'Swim, Dine & Dance',
+    'Beach Clean Up & Sea Swim',
+    'Carrera de Aguas Abiertas Bacalar',
+    'Carrera Acuática Cozumel',
+    'Travessia de São Silvestre',
+    'São Silvestre a Nado',
+    'Prize Giving Mile',
+    'Great North SwimRun',
+  ]) {
+    const r = titleOnly(t, 'club');
+    assert.doesNotMatch(r.reasons[0] ?? '', /^title /, `"${t}" names a swim and must not be vetoed`);
+  }
+});
+
+test('words left OUT of the rules on purpose do not reject', () => {
+  for (const t of [
+    'Dinner Key Classic',                  // a place in Miami
+    'Lunch Lake Challenge',
+    'Maratón Saltillo 2026',               // undecidable: see next line
+    'Maratona del Golfo Capri-Napoli',     // a swim whose title names no swim
+    'Synchronicity Lake Challenge',        // "synchro" is a whole word, not a stem
+    'Coronado Rough Water',                // "nado" is inside Coronado
+    'Travessia de Leiria',                 // Leiria is a city, not a Finnish camp
+    'Pier to Pub',
+  ]) {
+    const r = titleOnly(t, 'organiser');
+    assert.doesNotMatch(r.reasons[0] ?? '', /^title /, t);
+  }
+});
+
+test('the Finnish camp stem still catches camps, and no longer catches Leiria', () => {
+  for (const t of ['Uimahyppyjen alueleiri (taso 2)', 'Nuorten leirit 2027', 'Kesäleiri']) {
+    assert.equal(titleOnly(t).eligible, false, t);
+  }
+  // Rejected — but as a road race, not as a Finnish training camp.
+  assert.match(titleOnly('São Silvestre de Leiria').reasons[0] ?? '', /running or walking/);
+});
+
+// A sample of what was live and genuine on 2026-11-11, across every source
+// language. None of these may be touched by any title rule.
+test('genuine live swims survive every title rule', () => {
+  for (const t of [
+    'Powercor Lorne Pier to Pub', 'South32 Rottnest Channel Swim', 'aQuellé Midmar Mile',
+    'Chapman\'s Peak Meander', 'Langebaan Around the Island Swim', 'Shipwrecked',
+    'Oceanman Lago d\'Orta', 'Cruce a Nado Lago Alumine 2027', 'EL CADILLAL 2026',
+    'AGUAS ABIERTAS GRAN RETTO VARADERO 2027', 'Acuatlón Las Estacas — Noviembre 2026',
+    'Achensee Langstreckenschwimmen', 'Vollmondschwimmen im Chiemsee', 'Trumer Seecrossing',
+    'Himmelbjerg svøm 2027', 'TrygFonden Christiansborg Rundt 2027', 'Vansbro Öppen Älv',
+    'Fuga das Ilhas', 'Rota 55 – Alcatrazes 7 km', 'Volta de Alagados',
+    'Grand Prix de la ville de Schoelcher - Coupe Wendy BADIAN', '徳之島OWS',
+    'Turkey 2K', 'Swim to the Moon', 'Wharf to Wharf', 'Lighthouse Loop', 'Big Shoulders',
+    'Sri Chinmoy National Capital Swim', 'Kids Shore Splash!', 'Coming Soon Swim Series',
+    'IISA - Amstedam Ice Swim 2026', 'World Championships Ice Swimming - Oradea 2027',
+    'Hapuna Beach Rough Water', 'Swim Miami', 'Cortés Open — Los Cabos', 'Camps Bay Open Water Mile',
+  ]) {
+    const r = titleOnly(t, 'organiser');
+    assert.doesNotMatch(r.reasons[0] ?? '', /^title /, `"${t}" is a real swim`);
+  }
+});
