@@ -1261,7 +1261,9 @@
 
             const selects = document.querySelectorAll('select[data-spots]');
             selects.forEach(select => {
-                select.innerHTML = groupedOptions;
+                // Without an empty first option the browser silently selects the
+                // first spot (Bakoven), so an untouched form still submitted one.
+                select.innerHTML = '<option value="">Select a spot</option>' + groupedOptions;
             });
 
             // Also populate history filter
@@ -3538,6 +3540,10 @@
             const title = document.getElementById('eventName')?.value;
             const spotSelect = document.getElementById('eventSpot');
             const spotId = spotSelect?.value;
+            if (!spotId) {
+                showToast('Choose a spot for this swim.', 'error');
+                return;
+            }
             const startAt = document.getElementById('eventDateTime')?.value + ':00+02:00'; // Appending SAST offset (+02:00)
             const paceLevel = document.getElementById('eventPaceLevel')?.value;
             const eventCategory = document.getElementById('eventCategory')?.value || 'group_swim';
@@ -8552,6 +8558,11 @@
             // to re-confirm it; a GPS/fallback guess still asks.
             const spotSelectEl = document.getElementById('logTempSpotSelect');
             const spotId = spotSelectEl?.value || '';
+            if (!spotId) {
+                showToast('Choose a spot first.', 'error');
+                openSpotPicker();
+                return;
+            }
             const spotForConfirm = spots.find(s => s.id === spotId);
             const spotNameForConfirm = spotForConfirm?.name || document.getElementById('spTriggerText')?.textContent || 'Unknown spot';
             if (!selectedSpotLocked) {
@@ -8787,6 +8798,8 @@
                 currentGpsLocation = null;
                 pickerGpsCoords = null;
                 pickerGpsLoaded = false;
+                const pickedSpot = document.getElementById('logTempSpotSelect');
+                if (pickedSpot) pickedSpot.value = '';
                 const trigger = document.getElementById('spotPickerTrigger');
                 const label   = document.getElementById('spTriggerText');
                 if (trigger) trigger.classList.remove('sp-has-value');
