@@ -20,6 +20,10 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://szgkzuswelntnevobnoh.s
 const SERVICE_KEY  = process.env.SUPABASE_SERVICE_KEY;
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const FROM_ADDRESS = 'SwimLoading <no-reply@swimloading.com>';
+// The email asks people to reply with a missing swim spot, so replies must reach a person.
+const REPLY_TO = 'dave@apploading.co';
+// Region names that read "in the ..." in a sentence.
+const TAKES_THE = new Set(['USA', 'UK', 'SEYCHELLES']);
 
 async function dbGet(path) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -56,6 +60,24 @@ function trackEvent(eventName, userId, properties) {
     }).catch(() => {});
 }
 
+// The member's home area when it is outside South Africa, worded for "in ___";
+// otherwise null. Any failed lookup gives the general wording instead: this must
+// never stop the welcome from going out.
+async function regionAbroad(homeDomain) {
+    if (!homeDomain) return null;
+    try {
+        const domains = await dbGet(`domains?code=eq.${encodeURIComponent(homeDomain)}&select=code,display_name,country_code`);
+        const domain = domains && domains[0];
+        if (!domain?.country_code) return null;
+        const countries = await dbGet(`countries?iso_code=eq.${encodeURIComponent(domain.country_code)}&select=is_domestic`);
+        if (countries?.[0]?.is_domestic !== false) return null;
+        return TAKES_THE.has(domain.code) ? `the ${domain.display_name}` : domain.display_name;
+    } catch (err) {
+        console.warn('[send-welcome-email] region lookup failed:', err.message);
+        return null;
+    }
+}
+
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
@@ -68,7 +90,7 @@ export default async function handler(req, res) {
     }
 
     const rows = await dbGet(
-        `profiles?id=eq.${userId}&select=id,email,display_name,full_name,terms_accepted_at,onboarding_completed_at,welcome_email_sent_at`
+        `profiles?id=eq.${userId}&select=id,email,display_name,full_name,terms_accepted_at,onboarding_completed_at,welcome_email_sent_at,home_domain`
     );
     const profile = rows && rows[0];
     if (!profile) return res.status(404).json({ error: 'profile_not_found' });
@@ -98,14 +120,17 @@ export default async function handler(req, res) {
 
     const firstName = (profile.full_name || profile.display_name || '').split(' ')[0] || null;
 
+    const region = await regionAbroad(profile.home_domain);
+
     const resend = new Resend(RESEND_API_KEY);
     const { data, error } = await resend.emails.send(
         {
             from: FROM_ADDRESS,
             to: [email],
+            replyTo: REPLY_TO,
             subject: 'Your SwimLoading account is ready',
-            html: buildWelcomeEmailHtml(firstName),
-            text: buildWelcomeEmailText(firstName),
+            html: buildWelcomeEmailHtml(firstName, { region }),
+            text: buildWelcomeEmailText(firstName, { region }),
         },
         { idempotencyKey: `welcome-email/${userId}` }
     );

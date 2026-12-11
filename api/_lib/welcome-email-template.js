@@ -33,8 +33,31 @@ const CYAN  = '#38bdf8';
 
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
-export function buildWelcomeEmailHtml(firstName) {
+// `region` is the member's home area when it is outside South Africa (for example
+// "the United States"), otherwise null. Spot coverage is thin abroad, so those
+// members get their own section near the top; everyone else gets one short line
+// at the end. Both ask for a reply, so the send must set a Reply-To a person reads.
+export function buildWelcomeEmailHtml(firstName, { region = null } = {}) {
   const name = escapeHtml(firstName || 'there');
+  const abroadSection = region ? `
+  <tr><td bgcolor="${BG}" style="background-color:${BG};padding:0 32px 20px;" class="sp">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${CARD}" style="background-color:${CARD};border:1px solid ${CYAN};border-radius:14px;">
+      <tr><td bgcolor="${CARD}" style="background-color:${CARD};padding:24px;">
+        <div style="font-family:${SANS};font-size:11px;font-weight:bold;letter-spacing:2px;color:${CYAN};margin:0 0 14px;">YOUR SWIM SPOTS</div>
+        <div style="font-family:${SANS};font-size:16px;line-height:1.7;color:${TEXT};margin:0;">
+          We're still adding swim spots in ${escapeHtml(region)}. If your favourite
+          isn't there yet, reply to this email with its name and where it is, and
+          we'll add it.
+        </div>
+      </td></tr>
+    </table>
+  </td></tr>
+` : '';
+  const localLine = region ? '' : `
+    <div style="font-family:${SANS};font-size:15px;line-height:1.75;color:${MUTED};margin:0 0 20px;">
+      <b style="color:${TEXT};">Can't find your favourite swim spot?</b> Reply to
+      this email with its name and where it is, and we'll add it.
+    </div>`;
   return `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
@@ -74,7 +97,7 @@ export function buildWelcomeEmailHtml(firstName) {
       conditions and building your personal swimming story.
     </div>
   </td></tr>
-
+${abroadSection}
   <tr><td bgcolor="${BG}" style="background-color:${BG};padding:0 32px;" class="sp">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${CARD}" style="background-color:${CARD};border:1px solid ${EDGE};border-radius:14px;">
       <tr><td bgcolor="${CARD}" style="background-color:${CARD};padding:24px;">
@@ -122,7 +145,7 @@ export function buildWelcomeEmailHtml(firstName) {
     <div style="font-family:${SANS};font-size:15px;line-height:1.75;color:${MUTED};margin:0 0 20px;">
       Or just <a href="${APP_URL}" style="color:${CYAN};">open SwimLoading</a> and
       log your first swim.
-    </div>
+    </div>${localLine}
     <div style="font-family:${SANS};font-size:15px;line-height:1.75;color:${MUTED};margin:0;">
       See you in the water,<br />
       <b style="color:${TEXT};">Dave</b>
@@ -143,13 +166,22 @@ export function buildWelcomeEmailHtml(firstName) {
 </html>`;
 }
 
-export function buildWelcomeEmailText(firstName) {
+export function buildWelcomeEmailText(firstName, { region = null } = {}) {
   const name = firstName || 'there';
+  const abroadSection = region ? `
+YOUR SWIM SPOTS
+We're still adding swim spots in ${region}. If your favourite isn't there yet,
+reply to this email with its name and where it is, and we'll add it.
+` : '';
+  const localLine = region ? '' : `
+Can't find your favourite swim spot? Reply to this email with its name and where
+it is, and we'll add it.
+`;
   return `Hi ${name}, welcome to SwimLoading.
 
 Your account is ready. You can start logging your swims, checking water
 conditions and building your personal swimming story.
-
+${abroadSection}
 MAKE IT WORK LIKE AN APP
 Add SwimLoading to your phone's home screen. It is not in the app store and does
 not need to be: added this way it has its own icon and opens full screen, no
@@ -171,7 +203,7 @@ Install app.
 Show me on my phone: ${INSTALL_URL}
 
 Or just open SwimLoading and log your first swim: ${APP_URL}
-
+${localLine}
 See you in the water,
 
 Dave

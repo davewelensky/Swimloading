@@ -7217,6 +7217,17 @@
                 }
             }
 
+            // One save at a time: a screen that does not move invites repeat taps.
+            const saveBtn = document.getElementById('obContinueBtn');
+            if (saveBtn?.disabled) return;
+            const setSaving = (saving) => {
+                if (!saveBtn) return;
+                saveBtn.disabled = saving;
+                saveBtn.style.opacity = saving ? '0.6' : '1';
+                saveBtn.textContent = saving ? 'Saving...' : 'Continue to Dashboard';
+            };
+            setSaving(true);
+
             try {
                 const { error } = await supabaseClient
                     .from('profiles')
@@ -7238,46 +7249,34 @@
 
                 if (error) throw error;
 
-                // Notify admins (in-app) + push subscribers who want new member alerts.
-                // Uses the signup-notification RPC (2026-07-19 profiles RLS fix) —
-                // note this also includes notify_new_swims=true opted-in users, not
-                // just is_admin, since the RPC unions both sets. Acceptable here
-                // (it's specifically a "new member joined" notice, a reasonable
-                // thing for swim-alert subscribers to also see), unlike the
-                // swim-creation fan-out above which deliberately does NOT use this
-                // RPC for the opposite reason.
-                try {
-                    const { data: admins } = await supabaseClient
-                        .rpc('get_signup_notification_targets');
-                    for (const admin of (admins || [])) {
-                        await notify(admin.id, null, 'new_signup',
-                            'New swimmer joined!',
-                            `${fullName} has completed onboarding and is ready to swim.`,
-                            { new_user_id: currentUser.id }
-                        );
-                    }
-                    // Push broadcast to anyone subscribed to new_member notifications
-                    broadcastPush(null, 'new_member',
-                        'New swimmer joined!',
-                        `${fullName} just joined SwimLoading, welcome them in!`
-                    );
-                } catch (notifErr) {
-                    console.warn('Admin notification failed (non-blocking):', notifErr);
-                }
-
-                // Fire-and-forget: server-side, send-once welcome email (home-screen install CTA).
-                // Endpoint re-checks eligibility itself (terms_accepted_at, onboarding_completed_at,
-                // welcome_email_sent_at) — safe to call speculatively, and will no-op if already sent.
+                // Welcome email first, so nothing slower can stand in its way. Server-side and
+                // send-once: the endpoint re-checks eligibility itself (terms_accepted_at,
+                // onboarding_completed_at, welcome_email_sent_at). keepalive lets the request
+                // finish even if the page reloads or redirects straight afterwards.
                 try {
                     const { data: { session } } = await supabaseClient.auth.getSession();
                     if (session?.access_token) {
                         fetch('/api/send-welcome-email', {
                             method: 'POST',
-                            headers: { 'Authorization': `Bearer ${session.access_token}` }
+                            headers: { 'Authorization': `Bearer ${session.access_token}` },
+                            keepalive: true
                         }).catch(() => {});
                     }
                 } catch (welcomeErr) {
                     console.warn('Welcome email trigger failed (non-blocking):', welcomeErr);
+                }
+
+                // Push to people who want new member alerts. The admin's in-app "just joined"
+                // notice comes from the database (notify_new_signup trigger). Do not loop over
+                // members here: notifications RLS refuses inserts for other users, and doing
+                // that one at a time held up sign-up for minutes (found 11 Dec 2026).
+                try {
+                    broadcastPush(null, 'new_member',
+                        'New swimmer joined!',
+                        `${fullName} just joined SwimLoading, welcome them in!`
+                    );
+                } catch (notifErr) {
+                    console.warn('New member push failed (non-blocking):', notifErr);
                 }
 
                 window.dispatchEvent(new CustomEvent('swimloading:onboarding_completed'));
@@ -7312,6 +7311,8 @@
             } catch (err) {
                 console.error('Error saving personal details:', err);
                 alert('Error: ' + err.message);
+            } finally {
+                setSaving(false);
             }
         }
 
