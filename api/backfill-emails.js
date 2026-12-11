@@ -1,4 +1,8 @@
-// GET /api/backfill-emails?segment=recent|cldsa[&send=1][&limit=N]
+// GET /api/backfill-emails?segment=recent|cldsa[&send=1][&limit=N][&skip=id,id]
+//
+// `skip` leaves out profile ids (someone already written to by hand).
+// The `recent` copy was reworded on 11 Dec 2026, after a second gap: sign-up
+// stalled before requesting the welcome, so many people never got one.
 //
 // One-off backfill for people who never received a welcome email, because
 // RESEND_API_KEY was absent from Vercel from the day the feature shipped
@@ -34,6 +38,7 @@
 import { Resend } from 'resend';
 import { buildBackfillHtml, buildBackfillText } from './_lib/welcome-backfill-template.js';
 import { buildCldsaIntroHtml, buildCldsaIntroText } from './_lib/cldsa-intro-template.js';
+import { regionAbroad, firstNameOf } from './_lib/welcome-recipient.js';
 
 const SUPABASE_URL   = process.env.SUPABASE_URL || 'https://szgkzuswelntnevobnoh.supabase.co';
 const SERVICE_KEY    = process.env.SUPABASE_SERVICE_KEY;
@@ -83,15 +88,12 @@ async function stampSent(id) {
   });
 }
 
-const firstNameOf = (p) =>
-  (p.full_name || p.display_name || '').trim().split(/\s+/)[0] || null;
-
 async function recipientsFor(segment) {
   // Everyone who played the quiz, whatever their onboarding state.
   const players = await db('live_quiz_participants?select=user_id');
   const quizIds = new Set(players.map((p) => p.user_id).filter(Boolean));
 
-  const cols = 'id,email,full_name,display_name,created_at,onboarding_completed_at,welcome_email_sent_at';
+  const cols = 'id,email,full_name,display_name,created_at,onboarding_completed_at,welcome_email_sent_at,home_domain';
 
   if (segment === 'cldsa') {
     if (!quizIds.size) return [];
@@ -167,7 +169,9 @@ export default async function handler(req, res) {
 
   let people;
   try {
-    people = (await recipientsFor(segment)).slice(0, limit);
+    const skip = new Set(String(req.query.skip || '').split(',').map((s) => s.trim()).filter(Boolean));
+    people = (await recipientsFor(segment)).filter((p) => !skip.has(p.id)).slice(0, limit);
+    for (const p of people) p.region = await regionAbroad(p.home_domain, db);
   } catch (e) {
     console.error('[backfill] lookup failed', e);
     return res.status(500).json({ error: 'lookup_failed', detail: String(e.message || e) });
@@ -181,7 +185,7 @@ export default async function handler(req, res) {
       from: FROM_ADDRESS,
       replyTo: REPLY_TO,
       wouldSend: people.length,
-      recipients: people.map((p) => ({ email: p.email, firstName: firstNameOf(p) })),
+      recipients: people.map((p) => ({ id: p.id, email: p.email, firstName: firstNameOf(p), region: p.region })),
     });
   }
 
@@ -197,8 +201,8 @@ export default async function handler(req, res) {
         to: [p.email],
         replyTo: REPLY_TO,
         subject: cfg.subject,
-        html: cfg.html(first),
-        text: cfg.text(first),
+        html: cfg.html(first, { region: p.region }),
+        text: cfg.text(first, { region: p.region }),
       }, { idempotencyKey: `backfill/${segment}/${p.id}` });
 
       if (error) {

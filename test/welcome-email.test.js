@@ -79,3 +79,52 @@ test('region names are escaped in the HTML', () => {
   assert.match(buildWelcomeEmailHtml('A', { region: '<x>' }), /in &lt;x&gt;\./);
   assert.match(buildWelcomeEmailText('A'), /Reply to this email/);
 });
+
+// ---- Catch-up sender (api/backfill-emails.js, segment=recent) ----
+process.env.BACKFILL_TOKEN = 'test-token';
+const { default: backfill } = await import('../api/backfill-emails.js');
+
+/** Runs the catch-up sender against two fake members. Nothing is read, written or sent. */
+async function catchUp(query) {
+  const sent = [], stamped = [];
+  const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(String(url));
+    if (u.hostname === 'api.resend.com') { sent.push(JSON.parse(init.body)); return json({ id: 'email-1' }); }
+    if (u.pathname === '/rest/v1/live_quiz_participants') return json([]);
+    if (u.pathname === '/rest/v1/profiles' && init.method === 'PATCH') { stamped.push(u.searchParams.get('id')); return json({}); }
+    if (u.pathname === '/rest/v1/profiles') return json([
+      { id: 'a', email: 'a@example.test', full_name: 'JANE DOE', home_domain: 'ATLANTIC' },
+      { id: 'b', email: 'b@example.test', full_name: 'Bo McKay', home_domain: 'USA' },
+    ]);
+    if (u.pathname === '/rest/v1/domains') return json([DOMAINS[u.searchParams.get('code').replace('eq.', '')]]);
+    if (u.pathname === '/rest/v1/countries') return json([{ is_domestic: u.searchParams.get('iso_code') === 'eq.ZA' }]);
+    return json({});
+  };
+  const res = { status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } };
+  try {
+    await backfill({ method: 'GET', headers: { authorization: 'Bearer test-token' }, query: { segment: 'recent', ...query } }, res);
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.equal(res.code, 200);
+  return { body: res.body, sent, stamped };
+}
+
+test('catch-up is a dry run unless asked, and skips the ids given', async () => {
+  const { body, sent, stamped } = await catchUp({ skip: 'b' });
+  assert.equal(body.dryRun, true);
+  assert.deepEqual(body.recipients.map((r) => [r.id, r.firstName, r.region]), [['a', 'Jane', null]]);
+  assert.equal(sent.length + stamped.length, 0);
+});
+
+test('catch-up sends each person the wording for where they swim', async () => {
+  const { sent, stamped } = await catchUp({ send: '1' });
+  assert.match(sent[0].text, /^Hi Jane,/);
+  assert.match(sent[0].text, /Is your favourite swim spot missing\?/);
+  assert.match(sent[1].text, /^Hi Bo,/);
+  for (const body of [sent[1].html, sent[1].text]) assert.match(body, /adding swim spots in the United States\./);
+  assert.equal(sent[1].reply_to, 'dave@apploading.co');
+  assert.deepEqual(stamped, ['eq.a', 'eq.b']);
+});

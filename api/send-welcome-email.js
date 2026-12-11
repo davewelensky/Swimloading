@@ -15,6 +15,7 @@
 import { Resend } from 'resend';
 import { getUserId } from './strava/token-helper.js';
 import { buildWelcomeEmailHtml, buildWelcomeEmailText } from './_lib/welcome-email-template.js';
+import { regionAbroad, firstNameOf } from './_lib/welcome-recipient.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://szgkzuswelntnevobnoh.supabase.co';
 const SERVICE_KEY  = process.env.SUPABASE_SERVICE_KEY;
@@ -22,8 +23,6 @@ const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const FROM_ADDRESS = 'SwimLoading <no-reply@swimloading.com>';
 // The email asks people to reply with a missing swim spot, so replies must reach a person.
 const REPLY_TO = 'dave@apploading.co';
-// Region names that read "in the ..." in a sentence.
-const TAKES_THE = new Set(['USA', 'UK', 'SEYCHELLES']);
 
 async function dbGet(path) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -58,24 +57,6 @@ function trackEvent(eventName, userId, properties) {
         },
         body: JSON.stringify({ event_name: eventName, user_id: userId, properties: properties || null }),
     }).catch(() => {});
-}
-
-// The member's home area when it is outside South Africa, worded for "in ___";
-// otherwise null. Any failed lookup gives the general wording instead: this must
-// never stop the welcome from going out.
-async function regionAbroad(homeDomain) {
-    if (!homeDomain) return null;
-    try {
-        const domains = await dbGet(`domains?code=eq.${encodeURIComponent(homeDomain)}&select=code,display_name,country_code`);
-        const domain = domains && domains[0];
-        if (!domain?.country_code) return null;
-        const countries = await dbGet(`countries?iso_code=eq.${encodeURIComponent(domain.country_code)}&select=is_domestic`);
-        if (countries?.[0]?.is_domestic !== false) return null;
-        return TAKES_THE.has(domain.code) ? `the ${domain.display_name}` : domain.display_name;
-    } catch (err) {
-        console.warn('[send-welcome-email] region lookup failed:', err.message);
-        return null;
-    }
 }
 
 export default async function handler(req, res) {
@@ -118,9 +99,9 @@ export default async function handler(req, res) {
     }
     if (!email) return res.status(500).json({ error: 'no_email_on_file' });
 
-    const firstName = (profile.full_name || profile.display_name || '').split(' ')[0] || null;
+    const firstName = firstNameOf(profile);
 
-    const region = await regionAbroad(profile.home_domain);
+    const region = await regionAbroad(profile.home_domain, dbGet);
 
     const resend = new Resend(RESEND_API_KEY);
     const { data, error } = await resend.emails.send(

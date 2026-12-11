@@ -1,12 +1,13 @@
 // Backfill welcome email — HTML + plain-text builders.
 //
 // Sent once to people who completed onboarding but never received the normal
-// welcome email, because RESEND_API_KEY was absent from Vercel from the day the
-// feature shipped (29 Jul 2026) until 23 Sep 2026.
+// welcome email. First written for the missing RESEND_API_KEY (29 Jul to 23 Sep
+// 2026); reworded on 11 Dec 2026 for the sign-up stall that dropped it again.
 //
-// Deliberately NOT the standard welcome copy. These people joined weeks ago and
-// have been using the app, so "Welcome, your account is ready" would read as
-// broken automation. This owns the gap, then asks how they are finding it.
+// Deliberately NOT the standard welcome copy. These people joined days or weeks
+// ago, so "Welcome, your account is ready" would read as broken automation. This
+// owns the gap, asks how they are finding it, and asks for missing swim spots
+// (`region` is set for members outside South Africa, as in the welcome email).
 //
 // LAYOUT RULES, same as cldsa-intro-template.js and for the same reason. The
 // first version put the dark background on a <div> styled from a <style>
@@ -32,8 +33,11 @@ const CYAN  = '#38bdf8';
 
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
-export function buildBackfillHtml(firstName) {
+export function buildBackfillHtml(firstName, { region = null } = {}) {
   const name = escapeHtml(firstName || 'there');
+  const spotLead = region
+    ? `We're still adding swim spots in ${escapeHtml(region)}.`
+    : `Is your favourite swim spot missing?`;
   return `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
@@ -69,15 +73,26 @@ export function buildBackfillHtml(firstName) {
       Hi ${name}, how are you finding it?
     </div>
     <div style="font-family:${SANS};font-size:16px;line-height:1.75;color:${MUTED};margin:0 0 18px;">
-      You joined SwimLoading a few weeks ago and should have had a note from me
-      then. You did not. A setting on our side quietly stopped those emails going
-      out, and you were one of the people it affected. Sorry about that.
+      You joined SwimLoading recently and should have had a welcome from me then.
+      You didn't: a fault on our side stopped it going out. It's fixed now, and
+      I'm sorry about that.
     </div>
-    <div style="font-family:${SANS};font-size:16px;line-height:1.75;color:${MUTED};margin:0 0 26px;">
-      Since you have been using it for a while now, the more useful question is
-      the one in the subject line. What is working, what is annoying, what is
-      missing? Just hit reply. It comes straight to me and I read every one.
+    <div style="font-family:${SANS};font-size:16px;line-height:1.75;color:${MUTED};margin:0 0 22px;">
+      So, the question in the subject line. What is working, what is annoying,
+      what is missing? Just hit reply. It comes straight to me and I read every
+      one.
     </div>
+  </td></tr>
+
+  <tr><td bgcolor="${BG}" style="background-color:${BG};padding:0 32px 20px;" class="sp">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${CARD}" style="background-color:${CARD};border:1px solid ${CYAN};border-radius:14px;">
+      <tr><td bgcolor="${CARD}" style="background-color:${CARD};padding:24px;">
+        <div style="font-family:${SANS};font-size:11px;font-weight:bold;letter-spacing:2px;color:${CYAN};margin:0 0 14px;">YOUR SWIM SPOTS</div>
+        <div style="font-family:${SANS};font-size:16px;line-height:1.7;color:${TEXT};margin:0;">
+          ${spotLead} Reply with its name and where it is, and we'll add it.
+        </div>
+      </td></tr>
+    </table>
   </td></tr>
 
   <tr><td bgcolor="${BG}" style="background-color:${BG};padding:0 32px;" class="sp">
@@ -122,7 +137,7 @@ export function buildBackfillHtml(firstName) {
       your next swim.
     </div>
     <div style="font-family:${SANS};font-size:15px;line-height:1.75;color:${MUTED};margin:0;">
-      Thanks for being an early one.<br />Dave
+      Thanks for joining.<br />Dave
     </div>
   </td></tr>
 
@@ -140,17 +155,22 @@ export function buildBackfillHtml(firstName) {
 </html>`;
 }
 
-export function buildBackfillText(firstName) {
+export function buildBackfillText(firstName, { region = null } = {}) {
   const name = firstName || 'there';
+  const spotLead = region
+    ? `We're still adding swim spots in ${region}.`
+    : `Is your favourite swim spot missing?`;
   return `Hi ${name}, how are you finding it?
 
-You joined SwimLoading a few weeks ago and should have had a note from me then.
-You did not. A setting on our side quietly stopped those emails going out, and
-you were one of the people it affected. Sorry about that.
+You joined SwimLoading recently and should have had a welcome from me then. You
+didn't: a fault on our side stopped it going out. It's fixed now, and I'm sorry
+about that.
 
-Since you have been using it for a while now, the more useful question is the
-one in the subject line. What is working, what is annoying, what is missing?
-Just hit reply. It comes straight to me and I read every one.
+So, the question in the subject line. What is working, what is annoying, what is
+missing? Just hit reply. It comes straight to me and I read every one.
+
+YOUR SWIM SPOTS
+${spotLead} Reply with its name and where it is, and we'll add it.
 
 ONE THING WORTH DOING
 Put SwimLoading on your home screen. It is not in the app store and does not
@@ -167,7 +187,7 @@ Show me on my phone: ${INSTALL_URL}
 
 Or just open the app and log your next swim: ${APP_URL}
 
-Thanks for being an early one.
+Thanks for joining.
 Dave
 
 SwimLoading, Cape Town
