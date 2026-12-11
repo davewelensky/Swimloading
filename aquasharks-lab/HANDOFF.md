@@ -53,7 +53,7 @@ More detail: `analysis/README.md` (model rules) and `analysis/PARSER_FIELD_MAP.m
 - **Chromium PDF on Vercel works** (2 Oct 2026): a published report's `/api/lab-report-pdf?t=` returns HTTP 200, a 7-page PDF (~1.4 MB).
 - **Live admin API works for a real club admin session** (6 Oct): `action: list` returns 200 for Dave's account.
 - **PDF parsing works on Vercel** (6 Oct, after the worker fix below): a tiny made-up PDF posted to `action: parse` returns 200, `format: PDF`.
-- 417 tests (415 pass, 2 gated acceptance tests skip without the real EO files), `tsc --strict` clean.
+- 3 Dec: lab tests 194 (192 pass, 2 gated acceptance tests skip without the real EO files), `tsc --strict` clean. The full suite is 821 tests; on the dev machine two crossing test files fail to load because `@anthropic-ai/sdk` is not in local `node_modules`.
 
 **Not yet done**
 1. ~~Migration~~ **Applied 1 Oct 2026** (`sql/applied/2026-10-01_swim-lab-assessments.sql`); VERIFY queries passed. Saving and publishing work live.
@@ -154,9 +154,18 @@ for the same swim. Drop both in the builder (either alone also works). Review, w
 - Conventions assumed from one real swim (verify on others): hand-path metres, depth negative below the surface, lateral negative on the left of EO's centreline and positive on the right. "Crosses the centreline" is YES only if the typical stroke of a hand passes it.
 - A "stroke" in EO is a full cycle; the report's "Strokes" is left plus right added (EO's own strokes per lap, DPS and the .fit file all agree). Strokes per length = strokes / 2 / laps.
 - Targets are EO's printed ranges for the swimmer type chosen when the report was made (Distance or Sprinter): the same swim is judged differently (downward 17-22% against 32-37%). A miss only counts on the side EO treats as an error (too much downward/sideways/upward/drag, too little forward). The builder warns if last time's report used a different swimmer type.
-- **Last report is found automatically**: `rankPrevious` (progress.js) matches by name (a one-letter slip in both names is tolerated; first name alone never matches), keeps only earlier days, prefers like-for-like (same stroke, distance, pool), links the most recent one and says so; Britt can change or remove it. The same EO swim imported twice is flagged (`source.exportId`). The raw export zip is kept with the report (`lab-evidence/<id>/export.zip`).
+- **Last report is found automatically**: `rankPrevious` (progress.js) matches by name (a one-letter slip in both names is tolerated; first name alone never matches), keeps only earlier days, prefers like-for-like (same stroke, distance, pool), links the most recent one and says so; Britt can change or remove it. The same EO swim imported twice is flagged (`source.exportId`). The raw export zip is **not** kept (since 2 Dec, see below); the numbers used are saved inside the analysis.
 - Not read yet: `FPvsTime` (the 100 Hz force series: would give wrist pitch and double peaks from our own rule; EO publishes no double-peak rule, so EO's own statement is kept), the polar `fan` data (stored, not drawn), several efforts in one session (each export is one swim), a printable guide page (the guide is on the builder start screen).
 - The chart-reading step (`parser/hand-path-vision.js`, builder "Hand path" panel) remains for the case where only screenshots exist; with an export it is not needed.
+
+## 2 Dec: large exports are read in the browser (fixes HTTP 413)
+
+Vercel refuses request bodies over 4.5 MB and EO's export zip is often 3-10 MB. An earlier workaround (re-zip without `FPvsTime`) was still too big for a real 6.8 MB export (4.8 MB).
+- `report-builder/app.js` now parses the zip locally with the same `parser/eo-export.js` the server uses and sends only the numbers as `export_data` (a few tens of KB). The `fflate` CDN script is gone.
+- `parseUpload` (`workflow.js`) accepts `export_data`, checks its shape and size (`exportDataProblem`, 400 `export_invalid` with a reason), merges it like a zip and skips the image-reading model step. `export_base64` still works for small files and scripts.
+- The PDF/Word report is still uploaded as a file, so a very large EO report could still hit 4.5 MB (the builder says the files are too big).
+- **Consequence:** with no stored zip, a report cannot be re-derived from the original export later. To read something new (for example `FPvsTime`), Britt must download the export from EO again. If keeping originals matters, upload the zip straight from the browser to the `lab-evidence` bucket (signed upload URL), which skips the 4.5 MB limit.
+- **Live:** deployed 2 Dec; Dave reported that the real large-export swimmer's report was then created on the live builder.
 
 ## The report's pictures (6 Oct): the Lab page's graphics, drawn from the swimmer's own data
 
@@ -173,7 +182,8 @@ cropped to the pull), **a progress line** (forward and pressed-down share, sessi
 
 - Layout detected: `EO_AI_REPORT_V1` only. The older numbered-section EO PDF is reported "not recognised", nothing extracted.
 - Lap-by-lap values are in a chart with no data labels, so a lap comparison is **entered by the coach** (an endpoint comparison, never called a trend).
-- Stroke-phase panels (separate screenshot), retest/progress comparison, and multi-lap trends are not built. `MULTI_LAP_TREND` exists as a type, is not analysed.
+- Stroke-phase screenshot ingestion and multi-lap trends are not built (`MULTI_LAP_TREND` exists as a type, is not analysed). Session-to-session progress **is** built (see the export section).
+- `FPvsTime` is not read; one export is one swim; plan weeks cannot be edited one by one; there is no shorter report option or printable guide page.
 - Drills are a DRAFT library. Coaching rules (thresholds) are deliberately absent: nothing is labelled good or bad.
 - In-browser PDF figure rendering (pdf.js) stalls in a hidden tab; it times out and falls back to sending the PDF itself.
 - Report images are sent to the Anthropic API for the vision step (admin-triggered only).
@@ -196,7 +206,7 @@ cropped to the pull), **a progress line** (forward and pressed-down share, sessi
 ## How to run and test
 
 ```bash
-npm test                                   # 359 tests (2 gated acceptance tests skip)
+npm test                                   # whole repo; node --test test/lab-*.test.js for the lab only
 npm run lab:typecheck                      # tsc --strict over analysis/ incl. parser
 EO_SPECIMEN_DOCX=... EO_SPECIMEN_PDF=... npm test   # include the real-report acceptance tests (files are not in the repo)
 node scripts/lab-parse-eo.mjs <file> [--vision]     # parser debug rows
@@ -212,8 +222,9 @@ for slug `aqua-sharks-atlantic` (Britt's single login; never create a second acc
 
 ## Next steps, in order
 
-1. Dave retries the real EO PDF in the builder (worker bug is fixed); record the outcome here. If "not recognised", capture the layout and extend the parser.
-2. Have Britt run one real EO report end to end (upload -> review -> publish -> PDF) and confirm the web page and PDF on a phone.
-3. Decide the sales-page follow-ups (EO images in the public repo, the shoulder claim, report length).
-4. File the GitHub Support request.
-5. Then: stroke-phase screenshot ingestion, retest/progress comparison (same swimmer, two assessments), the older numbered-PDF layout, drill library sign-off.
+1. Read through the first live report made from a large export (previous-report match, three focus points, retest date), and check the page and PDF on a phone.
+2. Run one live report that uses the newer builder panels (About this swimmer, breathing side) together with an export, and note anything that misbehaves.
+3. Decide whether original export zips should be kept (see the 2 Dec section).
+4. Decide the sales-page follow-ups (EO images in the public repo, the shoulder claim, report length).
+5. File the GitHub Support request.
+6. Then: `FPvsTime` (force over time, wrist angle), several efforts in one session, a shorter report, drill library sign-off.
