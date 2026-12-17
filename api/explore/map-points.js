@@ -133,9 +133,25 @@ export default async function handler(req, res) {
     if (p.country_code) byCountry[p.country_code] = (byCountry[p.country_code] || 0) + 1;
   }
 
+  // Every place a listed swim is in, plotted or not. The search box suggests places from this. It used to suggest them
+  // from the plotted points alone, so 14 countries whose swims all lacked coordinates (France, Germany, Austria, Brazil
+  // among them on 17 Dec 2026) could not be found by name even though their swims were in the list.
+  const placeMap = new Map();
+  for (const p of points) {
+    if (!p.country_code && !p.city) continue;
+    const key = [p.country_code || '', p.region || '', p.city || ''].join('|');
+    const at = placeMap.get(key) || { c: p.country_code || undefined, r: p.region || undefined, ct: p.city || undefined, n: 0 };
+    at.n++;
+    placeMap.set(key, at);
+  }
+
   return res.status(200).json({
     tallies,
     by_country: byCountry,
+    places: [...placeMap.values()],
+    // Names of swims with no pin, so they can still be found by typing their name.
+    unplotted: points.filter((p) => p.slug && (p.latitude === null || p.longitude === null))
+      .map((p) => ({ s: p.slug, n: p.title || p.series_name, c: p.country_code, ct: p.city })),
     // Short keys: this payload is ~250 objects and the names are repeated
     // in every one of them.
     points: points

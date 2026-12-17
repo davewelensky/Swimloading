@@ -286,6 +286,7 @@
   </div>
 </footer>
 
+<script src="/sl-visit.js"></script>
 <script>
   document.addEventListener('mousemove', e => {
     document.documentElement.style.setProperty('--mouse-x', e.clientX + 'px');
@@ -307,7 +308,7 @@
           'Content-Type': 'application/json',
           'Prefer': 'return=minimal'
         },
-        body: JSON.stringify({ event_name: eventName, user_id: null, properties: properties || null })
+        body: JSON.stringify({ event_name: eventName, user_id: null, properties: window.slVisit ? slVisit.props(properties) : (properties || null) })
       }).catch(() => {});
     } catch (e) { /* never block the page */ }
   }

@@ -43,7 +43,7 @@
         body: JSON.stringify({
           event_name: eventName,
           user_id: null,
-          properties: properties || null
+          properties: window.slVisit ? window.slVisit.props(properties) : (properties || null)
         })
       }).catch(function () {});
     } catch (e) { /* never block the page */ }

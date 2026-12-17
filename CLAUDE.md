@@ -408,6 +408,18 @@ A challenge is only correct when **all four** are in step for the same month:
 
 **This is separate from `promos.js`** below (banners/sale windows). Site-sync = facts & challenge calendar; promos = timed promotional banners.
 
+## Analytics (analytics_events)
+
+- **Every page that posts to `analytics_events` loads `/sl-visit.js` first and passes its properties through `slVisit.props()`.** That adds the anonymous visitor id (`vid`), the name of a declared crawler (`bot`) and `internal: true` on a browser marked as ours. `test/visitor-analytics.test.js` fails if a page posts without it. The app itself (`app.js`) sends `user_id` and does not use it yet.
+- Link clicks go through `slVisit.onOpen(el, fn)`, so a double tap is one event.
+- `/admin#analytics` is counted by `admin-analytics.js` (pure, tested). Rows are never deleted or dropped; each is visitor, diagnostic, internal or automated. A new diagnostic event name belongs in `DIAGNOSTIC` there.
+- Call something a **conversion** only when both steps belong to the same visitor and visit (`journey()` in that file). Everything else is a count of actions.
+- Our testing: accounts in `analytics_internal_testers`, plus browsers opened once with `?sl_test=1`. Never exclude all admins or guess.
+- **Registration links:** `api/_lib/event-links.js` decides "Register with organiser" or "Visit organiser website" from the address. The stored `registration_url` is usually just the official page, so never label it as registration directly.
+- `explore-search.js` is the one definition of "same place name", used by the page and the API.
+
+---
+
 ## Promo & Challenge System
 
 Seasonal promos and challenges are managed through two files — **never hardcode promo HTML/banners directly in pages**.

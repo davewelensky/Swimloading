@@ -10,6 +10,8 @@
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script src="/sl-visit.js"></script>
+    <script src="/admin-analytics.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -105,6 +107,39 @@
             letter-spacing: 0.06em;
             margin-bottom: 14px;
         }
+
+        /* ── Visitor analytics ── */
+        .an-card { background:var(--card-bg); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:24px; }
+        .an-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+        .an-note { font-size:13px; line-height:1.55; color:var(--text-secondary); }
+        .an-note strong { color:var(--text); }
+        .an-note p + p { margin-top:8px; }
+        .an-btns { display:flex; gap:8px; }
+        .an-btn { background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--text-secondary); border-radius:50px; padding:0 16px; min-height:44px; font:600 13px inherit; font-family:inherit; cursor:pointer; }
+        .an-btn:hover, .an-btn[aria-pressed="true"] { background:rgba(56,189,248,0.15); border-color:rgba(56,189,248,0.4); color:#38bdf8; }
+        .an-btn:focus-visible, .an-details summary:focus-visible { outline:2px solid #38bdf8; outline-offset:2px; }
+        .an-tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+        @media (max-width:520px) { .an-tiles { grid-template-columns:1fr 1fr; } .an-card { padding:16px; } }
+        .an-tile { background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+        .an-tile h4 { font-size:12.5px; font-weight:600; color:var(--text-secondary); margin-bottom:6px; }
+        .an-tile b { display:block; font-size:28px; font-weight:800; line-height:1.1; color:var(--text); }
+        .an-tile small { display:block; font-size:12px; line-height:1.45; color:var(--text-secondary); margin-top:5px; }
+        .an-journey, .an-left { font-size:13px; line-height:1.55; color:var(--text-secondary); margin-top:14px; }
+        .an-journey strong, .an-left strong { color:var(--text); }
+        .an-h3 { font-size:13px; font-weight:600; color:var(--text); margin-bottom:6px; }
+        .an-legend { display:flex; gap:16px; font-size:12px; color:var(--text-secondary); margin-bottom:8px; }
+        .an-legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; }
+        .an-details { margin-top:12px; }
+        .an-details summary { cursor:pointer; font-size:13px; font-weight:600; color:#38bdf8; padding:10px 0; }
+        .an-scroll { overflow-x:auto; }
+        .an-scroll table { width:100%; border-collapse:collapse; font-size:13px; }
+        .an-scroll th, .an-scroll td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+        .an-scroll th { font-size:12px; color:var(--text-secondary); font-weight:600; white-space:nowrap; }
+        .an-scroll .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .an-scroll td small { display:block; color:var(--text-secondary); font-size:12px; }
+        .an-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+        .an-row select { background:var(--mid-bg); color:var(--text); border:1px solid var(--border); border-radius:10px; min-height:44px; padding:0 12px; max-width:100%; }
+        .an-check { display:inline-flex; gap:8px; align-items:center; min-height:44px; font-size:13px; cursor:pointer; }
 
         /* ── KPI Cards ── */
         .kpi-row {
@@ -529,6 +564,7 @@
             <a href="#spot-suggestions">Spot suggestions</a>
             <a href="#observation-stations">Observation stations</a>
             <a href="#analytics">Analytics</a>
+            <a href="#empty-searches">Failed searches</a>
             <a href="#overview">Overview</a>
             <a href="#spot-activity">Spot activity</a>
             <a href="#recent-logs">Recent logs</a>
@@ -537,32 +573,49 @@
         </nav>
 
         <!-- Analytics -->
-        <div class="section-title" id="analytics">Feature Analytics</div>
-        <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:24px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-                <div style="font-size:13px;color:var(--text-secondary);">Events tracked in app: what features are being used.</div>
-                <div style="display:flex;gap:8px;">
-                    <button onclick="loadAnalytics(7)" id="analyticsBtn7" style="background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.4);color:#38bdf8;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">7 days</button>
-                    <button onclick="loadAnalytics(30)" id="analyticsBtn30" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-secondary);border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">30 days</button>
-                    <button onclick="loadAnalytics(90)" id="analyticsBtn90" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-secondary);border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">90 days</button>
+        <div class="section-title" id="analytics">Visitors and activity</div>
+        <div class="an-card">
+            <div class="an-head">
+                <div class="an-note" id="analyticsSummary" role="status" aria-live="polite">Loading…</div>
+                <div class="an-btns" role="group" aria-label="Time window">
+                    <button onclick="loadAnalytics(7)" id="analyticsBtn7" class="an-btn">7 days</button>
+                    <button onclick="loadAnalytics(30)" id="analyticsBtn30" class="an-btn">30 days</button>
+                    <button onclick="loadAnalytics(90)" id="analyticsBtn90" class="an-btn">90 days</button>
                 </div>
             </div>
-            <!-- The headline, always visible. Forty tiles of equal weight is
-                 not a summary — most of them are instrumentation nobody acts
-                 on. This is the line worth reading; the detail is one click. -->
-            <div id="analyticsSummary" style="font-size:14px;color:var(--text-primary);margin-bottom:14px;">Loading…</div>
-            <details id="analyticsDetail" style="margin-bottom:20px;">
-                <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#38bdf8;list-style:none;margin-bottom:12px;">Show every event ▾</summary>
-                <!-- Event counts grid -->
-                <div id="analyticsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;">
-                    <div style="text-align:center;padding:20px;color:var(--text-secondary);grid-column:1/-1;">Loading…</div>
-                </div>
-            </details>
-            <!-- Daily trend chart -->
-            <div style="margin-top:8px;">
-                <div style="font-size:12px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;">Daily Events</div>
-                <canvas id="analyticsChart" height="80"></canvas>
+            <div class="an-tiles" id="analyticsTiles"></div>
+            <div class="an-journey" id="analyticsJourney"></div>
+            <div class="an-left" id="analyticsLeftOut"></div>
+            <div style="margin:22px 0 6px;">
+                <div class="an-h3">Visitor activity by day</div>
+                <div class="an-legend"><span><i style="background:#d97706"></i>Meaningful actions</span><span><i style="background:#0284c7"></i>Pages and cards seen</span></div>
+                <canvas id="analyticsChart" height="80" role="img" aria-label="Visitor activity by day. The same figures are in the table below."></canvas>
+                <details class="an-details"><summary>Show as a table</summary><div id="analyticsDaily" class="an-scroll"></div></details>
             </div>
+            <details class="an-details"><summary>Every event</summary><div id="analyticsGrid" class="an-scroll"></div></details>
+            <details class="an-details"><summary>What these figures can and cannot tell you</summary><div id="analyticsCoverage" class="an-note"></div></details>
+        </div>
+
+        <div class="section-title" id="empty-searches">Searches that found nothing</div>
+        <div class="an-card">
+            <div class="an-note" id="emptyNote" style="margin-bottom:12px;">Loading…</div>
+            <div id="emptySearches" class="an-scroll"></div>
+        </div>
+
+        <div class="section-title" id="our-testing">Our own testing</div>
+        <div class="an-card">
+            <div class="an-note">Visits by these accounts, and from any browser marked as ours, are left out of the visitor figures above. They are still stored.</div>
+            <label class="an-check"><input type="checkbox" id="anIncludeInternal" onchange="renderAnalytics()"> Count our testing as visitors</label>
+            <div id="testerList" style="margin:10px 0;"></div>
+            <div class="an-row" id="testerAdd" hidden>
+                <select id="testerPick" aria-label="Account to leave out"></select>
+                <button class="an-btn" onclick="addTester()">Leave this account out</button>
+            </div>
+            <div class="an-row" style="margin-top:14px;">
+                <button class="an-btn" id="markBrowserBtn" onclick="toggleThisBrowser()"></button>
+                <span class="an-note" id="markBrowserState"></span>
+            </div>
+            <p class="an-note" style="margin-top:10px;">For a phone or another browser, open <code>swimloading.com/explore?sl_test=1</code> on it once. Use <code>sl_test=0</code> to undo it. Each browser, and the installed app, has to be marked on its own.</p>
         </div>
 
         <!-- Partner Report -->
@@ -1373,140 +1426,194 @@ const EVENT_LABELS = {
     uk_challenge_location_earned: 'UK Challenge Location Earned',
     trihard_page_view:  'TRIHARD Page View',
     trihard_link_click: 'TRIHARD Link Click',
+    event_detail_view: 'Event page opened',
+    event_registration_click: 'Registration link used (event page)',
+    event_official_link_click: 'Organiser site opened (event page)',
+    explore_registration_click: 'Registration link used (Explore)',
+    explore_official_link_click: 'Organiser site opened (Explore)',
+    explore_result_click: 'Event opened from Explore',
+    explore_search: 'Explore search',
+    explore_search_no_results: 'Explore search found nothing',
+    explore_page_view: 'Explore opened',
 };
+
+// The rows behind the dashboard, kept so the testing toggle redraws without another download.
+let analyticsRows = null;
+let analyticsTesters = { ready: false, rows: [], error: null };
+let analyticsSeq = 0;
+
+// PAGINATED — PostgREST caps a request at 1000 rows. Before this was paged (Aug 2026) the page silently showed the oldest
+// thousand events as if they were all of them. A window that could not be read in full is an error, never a smaller number.
+async function fetchAnalyticsRows(sinceIso) {
+    const PAGE = 1000, PARALLEL = 4, rows = [];
+    const page = (n) => supabaseClient.from('analytics_events')
+        .select('id, event_name, user_id, properties, created_at')
+        .gte('created_at', sinceIso)
+        .order('created_at', { ascending: true }).order('id', { ascending: true })
+        .range(n * PAGE, n * PAGE + PAGE - 1);
+    for (let n = 0; n < 400; n += PARALLEL) {
+        const got = await Promise.all(Array.from({ length: PARALLEL }, (_, i) => page(n + i)));
+        for (const r of got) { if (r.error) throw r.error; rows.push(...(r.data || [])); }
+        if ((got[PARALLEL - 1].data || []).length < PAGE) return rows;
+    }
+    throw new Error('more events than this page can read. Choose a shorter window.');
+}
+
+async function loadTesters() {
+    const { data, error } = await supabaseClient.from('analytics_internal_testers').select('user_id, label, added_at').order('added_at');
+    analyticsTesters = { ready: !error, rows: data || [], error };
+}
 
 async function loadAnalytics(days = 7) {
     analyticsDays = days;
-    // Update button styles
-    ['7','30','90'].forEach(d => {
-        const btn = document.getElementById(`analyticsBtn${d}`);
-        if (!btn) return;
-        const active = String(days) === d;
-        btn.style.background = active ? 'rgba(56,189,248,0.15)' : 'rgba(255,255,255,0.05)';
-        btn.style.borderColor = active ? 'rgba(56,189,248,0.4)' : 'var(--border)';
-        btn.style.color = active ? '#38bdf8' : 'var(--text-secondary)';
-    });
-
-    const since = new Date(Date.now() - days * 86400000).toISOString();
-
-    // PAGINATED — PostgREST caps a request at 1000 rows.
-    //
-    // This asked for the window ordered ASCENDING with no limit, so it got
-    // the OLDEST thousand events and silently dropped the rest. On
-    // 2026-08-20 that meant 1,000 shown out of 1,640 real events: the
-    // "Total events" tile read exactly 1,000 every time, the most recent
-    // two days were missing entirely, and every percentage was computed
-    // against the truncated set. Numbers that are quietly wrong are worse
-    // than no numbers — you stop trusting the page, correctly.
-    const data = [];
-    let error = null;
-    const PAGE = 1000;
-    for (let start = 0; start < 200000; start += PAGE) {
-        const { data: page, error: pageErr } = await supabaseClient
-            .from('analytics_events')
-            .select('event_name, created_at')
-            .gte('created_at', since)
-            .order('created_at', { ascending: true })
-            .range(start, start + PAGE - 1);
-        if (pageErr) { error = pageErr; break; }
-        if (!page || page.length === 0) break;
-        data.push(...page);
-        if (page.length < PAGE) break;   // last page
+    const seq = ++analyticsSeq;
+    ['7', '30', '90'].forEach(d => document.getElementById(`analyticsBtn${d}`)?.setAttribute('aria-pressed', String(String(days) === d)));
+    document.getElementById('analyticsSummary').textContent = 'Loading…';
+    try {
+        const [rows] = await Promise.all([fetchAnalyticsRows(slAnalytics.windowStart(days)), loadTesters()]);
+        if (seq !== analyticsSeq) return;      // another window was chosen meanwhile
+        analyticsRows = rows;
+        renderAnalytics();
+    } catch (e) {
+        if (seq !== analyticsSeq) return;
+        analyticsRows = null;
+        document.getElementById('analyticsSummary').innerHTML = `<span style="color:var(--red)">Could not load the figures: ${escapeHtml(e.message)}</span>`;
+        ['analyticsTiles', 'analyticsJourney', 'analyticsLeftOut', 'analyticsDaily', 'analyticsGrid', 'emptySearches'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+        document.getElementById('emptyNote').textContent = 'Not loaded.';
+        if (analyticsChartInstance) { analyticsChartInstance.destroy(); analyticsChartInstance = null; }
     }
+}
 
-    if (error) {
-        document.getElementById('analyticsGrid').innerHTML =
-            `<div style="color:var(--red);grid-column:1/-1;font-size:13px;">Error loading analytics: ${error.message}</div>`;
-        return;
+const anN = (n) => Number(n || 0).toLocaleString('en-ZA');
+const anPlural = (n, one, many) => `${anN(n)} ${n === 1 ? one : (many || one + 's')}`;
+// "12, from 5 visitors" plus how many of them nobody can attribute. Both halves matter: rows without an id are where
+// undeclared and pre-tracking crawlers sit.
+const anWho = (t) => [t.people ? `from ${anPlural(t.people, 'known visitor')}` : '', t.unknown ? `${anN(t.unknown)} not identified` : ''].filter(Boolean).join(' · ') || 'none yet';
+
+function renderAnalytics() {
+    renderTesters();
+    if (!analyticsRows) return;
+    const includeInternal = document.getElementById('anIncludeInternal').checked;
+    const a = slAnalytics.build(analyticsRows, { internalUserIds: analyticsTesters.rows.map(t => t.user_id), includeInternal });
+    const { visitors: v, search: q, outbound: o, journey: j, buckets: b } = a;
+    const pct = slAnalytics.pct;
+
+    document.getElementById('analyticsSummary').innerHTML = `<strong>${anN(b.visitor)}</strong> of ${anN(a.totalRows)} recorded events were visitor activity`
+        + ` in the last ${analyticsDays} days, today included (Cape Town time).`;
+
+    const tile = (title, value, sub) => `<div class="an-tile"><h4>${title}</h4><b>${value}</b><small>${sub}</small></div>`;
+    document.getElementById('analyticsTiles').innerHTML = [
+        tile('Known visitors', anN(v.unique), `${anN(v.signedIn)} signed in · ${anN(v.anonymous)} anonymous browsers`),
+        tile('Came back', anN(v.returning), v.unique ? `${pct(v.returning, v.unique)} of known visitors were here on more than one day` : 'on more than one day'),
+        tile('Meaningful actions', anN(a.actions), `${anN(v.acted)} known visitors did something · ${anN(v.unknownActions)} actions not identified`),
+        tile('Searches', anN(q.all.count), `${anN(q.chosen.count)} made on Explore · ${anN(q.link.count)} opened from a link`),
+        tile('Found nothing', q.measured ? pct(q.empty, q.measured) : '–', `${anN(q.empty)} of ${anN(q.measured)} searches · ${anN(q.chosenEmpty)} of ${anN(q.chosenMeasured)} made on Explore`),
+        tile('Event pages opened', anN(o.detailViews.count), anWho(o.detailViews)),
+        tile('Registration clicks', anN(o.register.count), anWho(o.register)),
+        tile('Organiser site clicks', anN(o.organiser.count), anWho(o.organiser)),
+    ].join('');
+
+    document.getElementById('analyticsJourney').innerHTML = j.eligible
+        ? `<strong>Event page to registration: ${pct(j.registered, j.eligible)}.</strong> ${anN(j.registered)} of the ${anPlural(j.eligible, 'known visitor')} who opened an event page with a registration link used it in the same visit. Leaving for the entry page is as far as we can see; we do not know who entered.`
+        : '<strong>No conversion rate yet.</strong> It needs the same visitor to be seen opening an event page and then using its registration link, and event pages did not record a visitor id in this window. The numbers above are counts of actions, not steps of one journey.';
+
+    const auto = Object.entries(a.automatedBy).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${escapeHtml(k)} ${anN(n)}`).join(', ');
+    document.getElementById('analyticsLeftOut').innerHTML = `Left out and still stored: <strong>${anN(b.diagnostic)}</strong> app diagnostics · `
+        + `<strong>${anN(b.internal)}</strong> our testing${includeInternal ? ' (counted above at your request)' : ''} · <strong>${anN(b.automated)}</strong> known crawlers${auto ? ` (${auto})` : ''}.`
+        + (v.unknownRows ? ` A further <strong>${anN(v.unknownRows)}</strong> events are counted above but carry nothing to identify a visitor, and some of them will be crawlers.` : '');
+
+    document.getElementById('analyticsCoverage').innerHTML = `
+        <p><strong>Known visitors</strong> are signed-in accounts, plus browsers that keep a random id. Someone using two devices, a private window, or a browser that clears its storage (Safari does after about a week away) is counted again.</p>
+        <p><strong>Not identified</strong> means the event has no account and no id. Explore and event pages only began recording the id with this version, so older events there cannot be tied to anyone. Server logs for 15 and 17 December 2026 showed most of that traffic was Meta's crawler.</p>
+        <p><strong>Known crawlers</strong> are the ones that say what they are. One that pretends to be an ordinary browser is not caught.</p>
+        <p><strong>Registration clicks</strong> changed meaning with this version: they now count only links to a recognised entry page. Before, almost every link to an organiser's home page was counted as registration, so do not compare across the change.</p>
+        <p><strong>Searches</strong> leave out map moves, page turns, and opening Explore with nothing chosen.</p>`;
+
+    // Chart and its table
+    const days = [];
+    for (let i = analyticsDays - 1; i >= 0; i--) {
+        const iso = new Date(Date.now() - i * 86400000).toISOString(), key = slAnalytics.dayKey(iso);
+        days.push({ key, label: new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', timeZone: 'Africa/Johannesburg' }), ...(a.daily[key] || { actions: 0, views: 0, people: 0 }) });
     }
-
-    // Count by event name
-    const counts = {};
-    const dailyMap = {}; // 'YYYY-MM-DD' → count
-    (data || []).forEach(ev => {
-        counts[ev.event_name] = (counts[ev.event_name] || 0) + 1;
-        const day = ev.created_at.slice(0, 10);
-        dailyMap[day] = (dailyMap[day] || 0) + 1;
-    });
-
-    // Build event count tiles
-    const grid = document.getElementById('analyticsGrid');
-    const total = Object.values(counts).reduce((a, b) => a + b, 0);
-
-    // THE ONE LINE WORTH READING.
-    //
-    // Of ~40 tracked events, most are instrumentation nobody will ever act
-    // on. Two numbers here are decisions: how much Explore is being used,
-    // and how often a search comes back EMPTY — which says what swimmers
-    // want that we do not list. That belongs above the fold; the rest is
-    // detail behind a click.
-    const summaryEl = document.getElementById('analyticsSummary');
-    if (summaryEl) {
-        const searches = counts['explore_search'] || 0;
-        const noResults = counts['explore_search_no_results'] || 0;
-        const emptyRate = searches ? Math.round(noResults / searches * 100) : null;
-        const days = Object.keys(dailyMap).length || 1;
-        summaryEl.innerHTML = total === 0
-            ? '<span style="color:var(--text-secondary);">No events tracked in this window.</span>'
-            : `<strong style="font-size:20px;color:#38bdf8;">${total.toLocaleString()}</strong> events`
-              + `<span style="color:var(--text-secondary);"> across ${days} day${days === 1 ? '' : 's'}`
-              + ` &nbsp;·&nbsp; ${searches.toLocaleString()} Explore searches</span>`
-              + (emptyRate === null ? '' :
-                 ` &nbsp;·&nbsp; <strong style="color:${emptyRate >= 10 ? '#f59e0b' : 'var(--text-primary)'};">${emptyRate}% found nothing</strong>`
-                 + `<span style="color:var(--text-secondary);"> (${noResults})</span>`);
-    }
-    if (total === 0) {
-        grid.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-secondary);grid-column:1/-1;font-size:13px;">No events tracked yet. Data will appear once users interact with the app.</div>';
-    } else {
-        const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-        grid.innerHTML = sorted.map(([name, count]) => {
-            const label = EVENT_LABELS[name] || name.replace(/_/g, ' ');
-            const pct = Math.round(count / total * 100);
-            return `<div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;padding:14px 16px;">
-                <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">${label}</div>
-                <div style="font-size:28px;font-weight:800;color:#38bdf8;line-height:1;">${count.toLocaleString()}</div>
-                <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;">${pct}% of events</div>
-            </div>`;
-        }).join('') + `<div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.2);border-radius:10px;padding:14px 16px;">
-            <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Total Events</div>
-            <div style="font-size:28px;font-weight:800;color:#38bdf8;line-height:1;">${total.toLocaleString()}</div>
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;">last ${days} days</div>
-        </div>`;
-    }
-
-    // Build daily chart
-    const labels = [];
-    const values = [];
-    for (let i = days - 1; i >= 0; i--) {
-        const d = new Date(Date.now() - i * 86400000);
-        const key = d.toISOString().slice(0, 10);
-        labels.push(d.toLocaleDateString('en-ZA', { month: 'short', day: 'numeric' }));
-        values.push(dailyMap[key] || 0);
-    }
-
+    document.getElementById('analyticsDaily').innerHTML = `<table><thead><tr><th>Day</th><th class="num">Actions</th><th class="num">Seen</th><th class="num">Known visitors</th></tr></thead><tbody>${
+        days.slice().reverse().map(d => `<tr><td>${d.label}</td><td class="num">${anN(d.actions)}</td><td class="num">${anN(d.views)}</td><td class="num">${anN(d.people)}</td></tr>`).join('')}</tbody></table>`;
     if (analyticsChartInstance) analyticsChartInstance.destroy();
-    const ctx = document.getElementById('analyticsChart').getContext('2d');
-    analyticsChartInstance = new Chart(ctx, {
+    const bar = (label, key, color) => ({ label, data: days.map(d => d[key]), backgroundColor: color, borderColor: '#162032', borderWidth: { top: 2 }, borderRadius: 4, maxBarThickness: 36 });
+    analyticsChartInstance = new Chart(document.getElementById('analyticsChart').getContext('2d'), {
         type: 'bar',
-        data: {
-            labels,
-            datasets: [{
-                data: values,
-                backgroundColor: 'rgba(56,189,248,0.3)',
-                borderColor: '#38bdf8',
-                borderWidth: 1,
-                borderRadius: 4,
-            }]
-        },
+        data: { labels: days.map(d => d.label), datasets: [bar('Meaningful actions', 'actions', '#d97706'), bar('Pages and cards seen', 'views', '#0284c7')] },
         options: {
+            interaction: { mode: 'index', intersect: false },
             plugins: { legend: { display: false } },
             scales: {
-                x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { display: false } },
-                y: { ticks: { color: '#64748b', font: { size: 10 }, precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                x: { stacked: true, ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { display: false } },
+                y: { stacked: true, ticks: { color: '#94a3b8', font: { size: 11 }, precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } }
             },
             animation: false
         }
     });
+
+    // Every event, diagnostics included: nothing recorded is hidden, it is only not counted as a visitor.
+    const KIND = { action: 'Action', view: 'Seen', diagnostic: 'Diagnostic' };
+    document.getElementById('analyticsGrid').innerHTML = a.events.length ? `<table><thead><tr><th>Event</th><th>Type</th><th class="num">Visitors' events</th><th class="num">Share</th><th class="num">Known visitors</th><th class="num">All recorded</th></tr></thead><tbody>${
+        a.events.map(e => `<tr><td>${escapeHtml(EVENT_LABELS[e.name] || e.name.replace(/_/g, ' '))}</td><td>${KIND[e.kind]}</td><td class="num">${anN(e.visitor)}</td><td class="num">${e.kind === 'diagnostic' ? '–' : pct(e.visitor, b.visitor) || '–'}</td><td class="num">${anN(e.people)}</td><td class="num">${anN(e.total)}</td></tr>`).join('')}</tbody></table>`
+        : '<div class="an-note">Nothing recorded in this window.</div>';
+
+    renderEmptySearches(q.unsuccessful);
+}
+
+function renderEmptySearches(groups) {
+    const total = groups.reduce((n, g) => n + g.count, 0), fromLink = groups.reduce((n, g) => n + g.fromLink, 0);
+    document.getElementById('emptyNote').innerHTML = total
+        ? `<strong>${anPlural(total, 'search', 'searches')}</strong> for ${anPlural(groups.length, 'different thing')}. ${fromLink ? `${anN(fromLink)} were opened from a link on one of our own pages, so nobody typed them.` : ''} Email addresses and phone numbers are removed before anything typed is stored.`
+        : 'No visitor search came back empty in this window.';
+    const when = (iso) => new Date(iso).toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Johannesburg' });
+    document.getElementById('emptySearches').innerHTML = !total ? '' : `<table><thead><tr><th>Looked for</th><th>Filters</th><th class="num">Times</th><th>Who</th><th>Last</th><th>Likely reason</th></tr></thead><tbody>${
+        groups.map(g => `<tr><td>${g.label ? escapeHtml(g.label) : '<em>Not recorded</em>'}<small>${g.typed ? 'typed' : g.fromLink === g.count ? 'from a link' : 'chosen'}</small></td>
+            <td>${g.filters.length ? g.filters.map(escapeHtml).join('<br>') : 'none'}</td><td class="num">${anN(g.count)}</td>
+            <td>${[g.people ? anPlural(g.people, 'known visitor') : '', g.unknown ? `${anN(g.unknown)} not identified` : ''].filter(Boolean).join('<br>')}</td>
+            <td style="white-space:nowrap">${when(g.last)}${g.count > 1 ? `<small>first ${when(g.first)}</small>` : ''}</td><td>${escapeHtml(g.reason)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ── Our own testing ────────────────────────────────────────────────────────────
+// Accounts are chosen here by name. Being an admin does not put anyone on this list, and nobody is added by guesswork.
+function renderTesters() {
+    const list = document.getElementById('testerList'), add = document.getElementById('testerAdd');
+    if (!analyticsTesters.ready) {
+        add.hidden = true;
+        list.innerHTML = '<div class="an-note">The list of accounts to leave out is not set up in the database yet, so signed-in testing is still counted. Marked browsers are left out already.</div>';
+    } else {
+        list.innerHTML = analyticsTesters.rows.length ? analyticsTesters.rows.map(t =>
+            `<div class="an-row" style="margin-bottom:6px;"><span style="font-size:14px;font-weight:600;">${escapeHtml(t.label)}</span><button class="an-btn" onclick="removeTester('${escapeHtml(t.user_id)}')" aria-label="Count ${escapeHtml(t.label)} as a visitor again">Remove</button></div>`).join('')
+            : '<div class="an-note">No accounts are left out.</div>';
+        const on = new Set(analyticsTesters.rows.map(t => t.user_id));
+        const name = (u) => u.display_name || u.full_name || u.email || u.id;
+        document.getElementById('testerPick').innerHTML = '<option value="">Choose an account</option>' + allUsers.filter(u => !on.has(u.id))
+            .sort((x, y) => String(name(x)).localeCompare(String(name(y))))
+            .map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(name(u))}${u.email && u.email !== name(u) ? ` (${escapeHtml(u.email)})` : ''}</option>`).join('');
+        add.hidden = false;
+    }
+    const ours = window.slVisit && slVisit.isInternal();
+    document.getElementById('markBrowserBtn').textContent = ours ? 'Count this browser again' : 'Mark this browser as ours';
+    document.getElementById('markBrowserState').textContent = ours ? 'This browser is marked as ours. Its visits are left out, signed in or not.' : 'This browser is not marked. Signed-out visits from it count as a visitor.';
+}
+async function addTester() {
+    const pick = document.getElementById('testerPick');
+    if (!pick.value) return;
+    const u = allUsers.find(x => x.id === pick.value);
+    const { error } = await supabaseClient.from('analytics_internal_testers').insert({ user_id: pick.value, label: u.display_name || u.full_name || 'Account' });
+    if (error) { alert('Could not add: ' + error.message); return; }
+    await loadTesters(); renderAnalytics();
+}
+async function removeTester(id) {
+    const { error } = await supabaseClient.from('analytics_internal_testers').delete().eq('user_id', id);
+    if (error) { alert('Could not remove: ' + error.message); return; }
+    await loadTesters(); renderAnalytics();
+}
+function toggleThisBrowser() {
+    const ok = slVisit.setInternal(!slVisit.isInternal());
+    renderTesters();
+    if (!ok) document.getElementById('markBrowserState').textContent = 'This browser blocks saved settings, so it cannot be marked.';
 }
 
 // ── Partner Report ─────────────────────────────────────────────────────────────
@@ -1994,10 +2101,10 @@ async function generateJulyNewsletter() {
         if (evErr) throw evErr;
         if (!events || !events.length) return 0;
         const ids = events.map(e => e.id);
-        const { data: parts, error: pErr } = await supabaseClient.from('swim_participants').select('event_id').in('event_id', ids);
+        const { data: parts, error: pErr } = await supabaseClient.from('swim_participants').select('swim_event_id').in('swim_event_id', ids);
         if (pErr) throw pErr;
         const perEvent = {};
-        (parts || []).forEach(p => { perEvent[p.event_id] = (perEvent[p.event_id] || 0) + 1; });
+        (parts || []).forEach(p => { perEvent[p.swim_event_id] = (perEvent[p.swim_event_id] || 0) + 1; });
         return Object.values(perEvent).filter(n => n >= 2).length;
     }, null);
 

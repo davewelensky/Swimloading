@@ -14,6 +14,7 @@ import { dbGet, dbRpc, escapeHtml } from './seo-utils.js';
 import { countryBySlug, countryByCode } from './_countries.js';
 import { isPublicPageIndexable, robotsFor } from './_lib/indexability.js';
 import { buildSportsEvent, ldJsonScript } from './_lib/sports-event-schema.js';
+import { linkAction, linkKind, secondaryLink } from './_lib/event-links.js';
 
 const SITE = 'https://www.swimloading.com';
 
@@ -63,6 +64,20 @@ function safeUrl(u) {
   } catch { return null; }
 }
 
+let countryNames = null;
+try { countryNames = new Intl.DisplayNames(['en'], { type: 'region' }); } catch { /* the code is the fallback */ }
+function countryLabel(code) {
+  if (!code) return null;
+  try { return countryNames?.of(code) || code; } catch { return code; }
+}
+
+// An outbound link that says where it goes and is recorded as what it is. `where` separates the main button from the same
+// address further down the page.
+function outLink(a, cls, where, name, text) {
+  return `<a class="${cls}" href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer nofollow" data-out="${a.kind}" data-where="${where}"${
+    name ? ` aria-label="${escapeHtml(`${a.label} for ${name} (opens ${a.host} in a new tab)`)}"` : ''}>${escapeHtml(text || a.label)}</a>`;
+}
+
 // ── Trust vocabulary ──────────────────────────────────────────────────────
 // One place, so the label on the card, the label here and the label in the
 // structured data cannot drift apart. The raw confidence_score is
@@ -75,7 +90,7 @@ function trustLabel(ev) {
   }
   switch (ev.verification_tier) {
     case 'confirmed': return { label: 'Verified from the official event page', tone: 'green', icon: 'shield-check',
-      detail: "Read from the organiser's own page, with an exact date and an entry link." };
+      detail: "Read from the organiser's own page, with an exact date." };
     case 'listed': return { label: 'Listed from a reliable source', tone: 'cyan', icon: 'circle-check',
       detail: 'The date and source look solid, but some details are missing. Confirm before you travel.' };
     default: return { label: 'Details not recently verified', tone: 'amber', icon: 'alert-triangle',
@@ -385,9 +400,10 @@ nav{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-con
        letter-spacing:-.5px;background:linear-gradient(135deg,#38bdf8 0%,#0ea5e9 50%,#0284c7 100%);
        -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
 .brand img{height:22px}
-nav .cta{text-decoration:none;background:var(--cyan);color:#080f1a;padding:9px 20px;border-radius:50px;font-weight:700;font-size:13px}
+nav .cta{text-decoration:none;background:var(--cyan);color:#080f1a;padding:9px 20px;border-radius:50px;font-weight:700;font-size:13px;white-space:nowrap}
 .wrap{max-width:900px;margin:0 auto;padding:0 22px 90px}
-.crumb{padding:22px 0 0;font-size:13px;color:var(--sec)}
+nav.crumb{display:block;position:static;background:none;backdrop-filter:none;border:0;z-index:auto}
+.crumb,nav.crumb{padding:22px 0 0;font-size:13px;color:var(--sec)}
 .crumb a{text-decoration:none}
 header.ev{padding:26px 0 8px}
 h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(34px,6vw,62px);line-height:1.02;letter-spacing:.5px;margin-bottom:12px}
@@ -406,7 +422,10 @@ h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(34px,6vw,62px);line-heigh
 .keyline b.prov{color:var(--amber)}
 .keyline span{font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--sec);margin-top:3px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:50px;padding:12px 24px;
+.act{margin:22px 0}
+.act .actions{margin:0}
+.act p{font-size:13.5px;color:#94a3b8;margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:50px;padding:12px 24px;min-height:46px;
      font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;border:1px solid var(--border);
      background:transparent;color:#cbd5e1;font-family:inherit}
 .btn:hover{border-color:rgba(56,189,248,.5);color:#fff}
@@ -437,7 +456,9 @@ ul.plain li:last-child{border-bottom:none}
 ul.plain a{text-decoration:none;font-weight:600}
 .muted{color:var(--sec);font-size:13px}
 footer{border-top:1px solid var(--border);padding:26px 0;margin-top:44px;font-size:13px;color:var(--sec)}
-@media (max-width:640px){.keyline{gap:18px}dl{grid-template-columns:1fr;gap:2px 0}dt{margin-top:8px}}
+@media (max-width:640px){body>nav{padding:12px 14px}.brand{font-size:17px;gap:4px}.brand img{height:18px}nav .cta{padding:11px 16px}
+  .keyline{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px;margin-top:16px;padding:14px 0}.keyline .wide{grid-column:1/-1}
+  .keyline b{font-size:23px}.act{margin:16px 0}.act .actions{flex-direction:column}.act .btn{width:100%}dl{grid-template-columns:1fr;gap:2px 0}dt{margin-top:8px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 `;
 
@@ -447,9 +468,13 @@ function renderEventPage(ev, ctx) {
   const d = fmtLongDate(ev.start_date, ev.date_precision, ev.date_confirmed);
   const trust = trustLabel(ev);
   const stale = isStale(ev.last_verified_at);
-  const place = [venue?.city, venue?.region, venue?.country_code].filter(Boolean).join(', ');
+  const place = [venue?.city, venue?.region, countryLabel(venue?.country_code)].filter(Boolean).join(', ');
+  const where = place || venue?.location_text || null;
   const officialUrl = safeUrl(ev.official_url) || safeUrl(series?.official_url);
-  const regUrl = safeUrl(ev.registration_url);
+  const links = { ...ev, official_url: officialUrl };
+  // One main button, named for what is behind it. See api/_lib/event-links.js for how that is decided.
+  const action = linkAction(links);
+  const second = secondaryLink(links, action);
   const distances = (ev.event_distances || [])
     .slice().sort((a, b) => (a.distance_metres ?? 1e9) - (b.distance_metres ?? 1e9));
 
@@ -470,7 +495,7 @@ function renderEventPage(ev, ctx) {
 <div class="wrap">
   <nav class="crumb" aria-label="Breadcrumb">
     <a href="/explore">Where to swim</a> ›
-    ${venue?.country_code ? `<a href="/explore?country=${escapeHtml(venue.country_code)}">${escapeHtml(venue.country_code)}</a> › ` : ''}
+    ${venue?.country_code ? `<a href="/explore?country=${escapeHtml(venue.country_code)}">${escapeHtml(countryLabel(venue.country_code))}</a> › ` : ''}
     <span>${escapeHtml(ev.title)}</span>
   </nav>
 
@@ -487,21 +512,25 @@ function renderEventPage(ev, ctx) {
       ${ev.discipline === 'multisport_swim_leg' ? '<span class="badge b-grey">Triathlon swim leg</span>' : ''}
     </div>
     <h1>${escapeHtml(ev.title)}</h1>
-    <p class="sub">${escapeHtml(place || venue?.location_text || 'Location to be confirmed')}${
+    <p class="sub">${escapeHtml([venue?.display_name && !String(where || '').toLowerCase().includes(venue.display_name.toLowerCase()) ? venue.display_name : null, where].filter(Boolean).join(', ') || 'Location to be confirmed')}${
       ctx.organiser?.display_name ? ` · organised by ${escapeHtml(ctx.organiser.display_name)}` : ''}</p>
 
     <div class="keyline">
-      <div><b class="${d.provisional ? 'prov' : ''}">${escapeHtml(d.text)}</b>
+      <div class="wide"><b class="${d.provisional ? 'prov' : ''}">${escapeHtml(d.text)}</b>
         <span>${d.provisional ? 'Provisional date' : 'Date'}</span></div>
-      ${distances.length ? `<div><b>${escapeHtml(distances.map(x => fmtDistance(x.distance_metres)).filter(Boolean).join(' · ') || '–')}</b><span>Distances</span></div>` : ''}
+      <div><b class="${where ? '' : 'prov'}">${escapeHtml(where || 'To be confirmed')}</b><span>Where</span></div>
+      <div><b>${escapeHtml([...new Set(distances.map((x) => fmtDistance(x.distance_metres) || x.original_label).filter(Boolean))].join(' · ') || 'Not listed yet')}</b><span>Distances</span></div>
       ${venue?.water_body_type ? `<div><b>${escapeHtml(venue.water_body_type)}</b><span>Water</span></div>` : ''}
       ${ev.participant_estimate ? `<div><b>~${Number(ev.participant_estimate).toLocaleString()}</b><span>Swimmers</span></div>` : ''}
     </div>
 
-    <div class="actions">
-      <button type="button" class="btn" id="saveBtn" data-id="${escapeHtml(ev.id)}" aria-pressed="false">Save this swim</button>
-      ${regUrl && !dead ? `<a class="btn btn-primary" href="${escapeHtml(regUrl)}" target="_blank" rel="noopener noreferrer nofollow" id="regBtn">Enter this swim</a>` : ''}
-      ${officialUrl ? `<a class="btn" href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer nofollow" id="offBtn">Official event page</a>` : ''}
+    <div class="act">
+      <div class="actions">
+        ${action ? outLink(action, action.kind === 'register' ? 'btn btn-primary' : 'btn', 'main', ev.title) : ''}
+        <button type="button" class="btn" id="saveBtn" data-id="${escapeHtml(ev.id)}" aria-pressed="false">Save this swim</button>
+        ${second ? outLink(second, 'btn', 'second', ev.title) : ''}
+      </div>
+      <p>${escapeHtml(action ? action.note : 'We do not have a link to the organiser for this swim yet.')}</p>
     </div>
   </header>
 
@@ -519,7 +548,7 @@ function renderEventPage(ev, ctx) {
       <dl>
         <dt>Verification</dt><dd>${escapeHtml(trust.label)}: ${escapeHtml(trust.detail)}</dd>
         <dt>Last checked</dt><dd>${ev.last_verified_at ? escapeHtml(String(ev.last_verified_at).slice(0,10)) : 'Not recorded'}</dd>
-        ${officialUrl ? `<dt>Official source</dt><dd><a href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer nofollow">${escapeHtml(new URL(officialUrl).hostname)}</a></dd>` : ''}
+        ${officialUrl ? `<dt>${linkKind(officialUrl) === 'listing' ? 'Listed at' : 'Event page'}</dt><dd>${outLink({ kind: linkKind(officialUrl), url: officialUrl }, '', 'source', null, new URL(officialUrl).hostname)}</dd>` : ''}
         ${ctx.organiser?.display_name ? `<dt>Organiser</dt><dd>${escapeHtml(ctx.organiser.display_name)}</dd>` : ''}
       </dl>
       <p class="prov-note">SwimLoading gathers event listings automatically from public sources.
@@ -611,6 +640,7 @@ function renderEventPage(ev, ctx) {
        guaranteed. Confirm with the organiser before travelling.</p>
   </footer>
 </div>
+<script src="/sl-visit.js"></script>
 <script>
 document.addEventListener('mousemove',e=>{
   document.body.style.setProperty('--mouse-x',e.clientX+'px');
@@ -620,16 +650,19 @@ document.addEventListener('mousemove',e=>{
   var SB_URL='https://szgkzuswelntnevobnoh.supabase.co';
   var KEY='${'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6Z2t6dXN3ZWxudG5ldm9ibm9oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgxODY1NTUsImV4cCI6MjA4Mzc2MjU1NX0.UfKqj2OZ-XeyzCy-MZYZqsDWjn_4EKrhgCFR8eIK2NA'}';
   var ID='${ev.id}';
+  var V=window.slVisit;
   function track(name, props){
     try{ fetch(SB_URL+'/rest/v1/analytics_events',{method:'POST',keepalive:true,
       headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
-      body:JSON.stringify({event_name:name,user_id:null,properties:props||null})}).catch(function(){}); }catch(e){}
+      body:JSON.stringify({event_name:name,user_id:null,properties:V?V.props(props):(props||null)})}).catch(function(){}); }catch(e){}
   }
-  track('event_detail_view',{event_id:ID});
-  var reg=document.getElementById('regBtn');
-  if(reg) reg.addEventListener('click',function(){ track('event_registration_click',{event_id:ID}); });
-  var off=document.getElementById('offBtn');
-  if(off) off.addEventListener('click',function(){ track('event_official_link_click',{event_id:ID}); });
+  // cta = what this page offered, so "registered after seeing a registration link" can be told from "there was no link".
+  track('event_detail_view',{event_id:ID,cta:'${action ? action.kind : 'none'}'});
+  [].forEach.call(document.querySelectorAll('a[data-out]'),function(a){
+    var go=function(){ track(a.dataset.out==='register'?'event_registration_click':'event_official_link_click',
+      {event_id:ID,link:a.dataset.out,where:a.dataset.where}); };
+    if(V) V.onOpen(a,go); else a.addEventListener('click',go);
+  });
   var claim=document.getElementById('claimBtn');
   if(claim) claim.addEventListener('click',function(){ track('organiser_claim_started',{event_id:ID}); });
   var save=document.getElementById('saveBtn');

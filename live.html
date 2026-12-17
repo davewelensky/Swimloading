@@ -182,6 +182,7 @@
   </section>
 </main>
 
+<script src="/sl-visit.js"></script>
 <script>
   document.addEventListener('mousemove', e => { document.body.style.setProperty('--mouse-x', e.clientX + 'px'); document.body.style.setProperty('--mouse-y', e.clientY + 'px'); });
 
@@ -203,7 +204,7 @@
     try {
       fetch(SUPABASE_URL + '/rest/v1/analytics_events', { method: 'POST', keepalive: true,
         headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-        body: JSON.stringify({ event_name: name, user_id: null, properties: props || null }) }).catch(() => {});
+        body: JSON.stringify({ event_name: name, user_id: null, properties: window.slVisit ? slVisit.props(props) : (props || null) }) }).catch(() => {});
     } catch (e) {}
   }
 

@@ -47,6 +47,8 @@
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/sl-visit.js"></script>
+<script src="/explore-search.js"></script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   :root{
@@ -370,13 +372,25 @@
             display:flex;gap:8px;align-items:flex-start}
   .supports i{width:14px;height:14px;flex-shrink:0;margin-top:2px}
 
-  .empty{text-align:center;color:var(--sec);padding:44px 20px;background:var(--card);
+  .empty{text-align:center;color:#94a3b8;padding:44px 20px;background:var(--card);
          border:1px dashed var(--border);border-radius:14px}
   .empty b{color:var(--text);display:block;font-size:16px;margin-bottom:6px}
   .empty ul{list-style:none;margin:16px auto 0;max-width:400px;text-align:left}
   .empty li{margin:8px 0;font-size:13.5px;display:flex;gap:8px;align-items:flex-start}
   .empty li i{width:14px;height:14px;color:var(--cyan);flex-shrink:0;margin-top:4px}
-  .empty button{background:none;border:none;color:var(--cyan);font-family:inherit;font-size:13.5px;
+  .empty .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:16px}
+  .empty .acts .lbl{font-size:12px;color:var(--sec)}
+  .empty .acts .chip{min-height:44px;align-items:center;text-align:left;color:var(--text);font-size:13.5px;text-decoration:none}
+  .empty .acts .chip.on{color:#080f1a}
+  .empty .acts .chip i,.empty .acts .chip svg{width:15px;height:15px;flex-shrink:0}
+  .empty h3{font-size:14px;margin:22px 0 0;color:var(--text)}
+  .empty h3 + ul{margin-top:8px;max-width:460px}
+  .empty li small{display:block;color:#94a3b8;font-size:12.5px}
+  .empty li a{color:var(--cyan);display:inline-block;padding:4px 0}
+  .empty li .flag{margin-top:5px}
+  .empty.miss{padding:26px 20px;margin-top:18px}
+  .acnote{padding:10px 14px;font-size:12.5px;color:var(--sec)}
+  .empty li button,.empty > button{background:none;border:none;color:var(--cyan);font-family:inherit;font-size:13.5px;
                 cursor:pointer;text-align:left;padding:0;text-decoration:underline}
 
   /* Skeletons. Fixed heights matching a real card, so nothing jumps when
@@ -580,6 +594,7 @@
 
   <div class="chips" id="chips"></div>
 
+  <div id="miss" role="status" aria-live="polite" hidden></div>
   <div id="results"></div>
   <div id="pager" class="pager"></div>
 
@@ -816,7 +831,7 @@ function track(name, props){
       method:'POST', keepalive:true,
       headers:{ 'apikey':ANON_KEY, 'Authorization':'Bearer '+token,
                 'Content-Type':'application/json', 'Prefer':'return=minimal' },
-      body: JSON.stringify({ event_name:name, user_id: uid, properties: props || null })
+      body: JSON.stringify({ event_name:name, user_id: uid, properties: window.slVisit ? slVisit.props(props) : (props || null) })
     }).catch(()=>{});
   }catch(e){ /* never block the page or a navigation */ }
 }
@@ -852,7 +867,11 @@ function arrivalSource() {
   return out;
 }
 
+// One record per link opened, however it was opened (see onOpen in sl-visit.js).
+const onOpen = (el, fn) => window.slVisit ? slVisit.onOpen(el, fn) : el.addEventListener('click', fn);
+
 // ── State ───────────────────────────────────────────────────────────────
+let PLACE_INDEX = null, UNPLOTTED = [], WITHOUT_FILTERS = null;
 let POINTS = [], PLACES = [], RESULTS = [], TOTAL = 0, PAGE = 1;
 let SEL = { place:null };
 let USER_ID = null, ACCESS_TOKEN = null, SAVED = new Set();
@@ -881,10 +900,18 @@ function readUrl(){
   // and they must degrade to "no filter" rather than to "no results".
   const clean = k => { const v = u.get(k); return (v && v !== 'undefined' && v !== 'null') ? v : null; };
   if(clean('country') || clean('region') || clean('city')){
-    SEL.place = { label: clean('place_label') || clean('city') || clean('region') || countryName(clean('country')),
+    const named = clean('place_label');
+    const countryOnly = clean('country') && !clean('region') && !clean('city');
+    SEL.place = { label: named || clean('city') || (clean('region') && regionName(clean('region'))) || countryName(clean('country')),
                   kind: clean('city') ? 'town' : clean('region') ? 'region' : 'country',
                   match: { country:clean('country'), region:clean('region'), city:clean('city') },
                   n: 0 };
+    // Spot and crossing pages link here as ?country=PT&place_label=Cascais. The search is of Portugal, so the page says
+    // Portugal: "No swims match Cascais" claimed a search that was never made. Cascais is kept, to measure "nearest" from.
+    if(countryOnly && named && named !== countryName(clean('country'))){
+      SEL.place.label = countryName(clean('country'));
+      SEL.place.near = named;
+    }
     const q = document.getElementById('q'); if(q) q.value = SEL.place.label;
   }
 }
@@ -909,7 +936,7 @@ function writeUrl(){
   put('places', placesOnly());
   if(SEL.place){
     put('country', SEL.place.match.country); put('region', SEL.place.match.region);
-    put('city', SEL.place.match.city); put('place_label', SEL.place.label);
+    put('city', SEL.place.match.city); put('place_label', SEL.place.near || SEL.place.label);
   }
   if(PAGE > 1) put('page', PAGE);
   const qs = u.toString();
@@ -929,6 +956,8 @@ function params(){
     confirmed_only: c('confirmedOnly'), include_multisport: c('tri'),
     country: SEL.place?.match.country || null,
     region:  SEL.place?.match.region  || null,
+    // Was never sent: choosing a town narrowed the map pins and left the list showing every swim in the world.
+    city:    SEL.place?.match.city    || null,
   };
 }
 
@@ -1000,6 +1029,9 @@ async function search(opts){
 
   RESULTS = json.results || [];
   TOTAL = json.pagination?.total || 0;
+  WITHOUT_FILTERS = json.pagination?.without_filters ?? null;
+  // A saved link can point past the last page once swims have passed. That is not "no swims".
+  if(TOTAL === 0 && PAGE > 1){ PAGE = 1; return search({ ...opts, refit:false }); }
   FACETS = json.facets || null;
 
   // WHAT COUNTS AS A SEARCH, AND WHAT COUNTS AS FINDING NOTHING.
@@ -1025,7 +1057,10 @@ async function search(opts){
     place: SEL.place?.label || null,
     minimum_distance_m: p.minimum_distance_m ? Number(p.minimum_distance_m) : null,
     water_type: p.water_type || null,
-    country: p.country || null, region: p.region || null
+    country: p.country || null, region: p.region || null, city: p.city || null,
+    date_from: p.date_from || null, date_to: p.date_to || null,
+    ...(SEL.place?.near ? { place: SEL.place.near } : {}),
+    ...(WITHOUT_FILTERS != null ? { broader: WITHOUT_FILTERS } : {})
   };
   track('explore_search', payload);
   if(TOTAL === 0 && deliberate) track('explore_search_no_results', payload);
@@ -1149,14 +1184,17 @@ async function loadPoints(){
     POINTS = json.points || [];
     TALLIES = json.tallies || null;
     BY_COUNTRY = json.by_country || null;
+    PLACE_INDEX = json.places || null;
+    UNPLOTTED = json.unplotted || [];
   }catch(e){
     console.warn('Map points unavailable, continuing with the list:', e);
-    POINTS = []; TALLIES = null; BY_COUNTRY = null;
+    POINTS = []; TALLIES = null; BY_COUNTRY = null; PLACE_INDEX = null; UNPLOTTED = [];
   }
   buildPlaces();
   plotMarkers();
   renderTally();
   renderChips();
+  refreshEmpty();
 }
 
 // Counts come from the server's tallies, NOT from POINTS. POINTS holds only
@@ -1177,22 +1215,37 @@ function renderTally(){
 
 // Places come from the swims themselves, so every suggestion returns
 // results and nothing real is missing from the list.
+//
+// From EVERY listed swim (PLACE_INDEX), not from the plotted pins: a swim with no coordinates is in the list, so its
+// country has to be findable. POINTS is the fallback while an older cached response is still being served.
+let SEARCHABLE = [];
 function buildPlaces(){
   const map = new Map();
-  const add = (kind,label,match,sort,cc) => {
-    const key = kind+'|'+label;
-    if(!map.has(key)) map.set(key, {kind,label,match,n:0,sort,cc});
-    const p = map.get(key); p.n++;
-    // Display only, for the row's flag. A town's match carries no country,
-    // so keep the one its swims share — or none if any of them disagree.
-    if(p.cc !== cc) p.cc = null;
+  const add = (kind, label, match, sort, n, extra) => {
+    const key = [kind, match.country, match.region, match.city].join('|');
+    if(!map.has(key)) map.set(key, {kind, label, match, n:0, sort, cc:match.country, ...extra});
+    map.get(key).n += n;
   };
-  for(const r of POINTS){
-    if(r.c) add('country', countryName(r.c), {country:r.c}, 1);
-    if(r.r && r.c) add('region', `${regionName(r.r)}, ${countryName(r.c)}`, {country:r.c, region:r.r}, 2);
-    if(r.ct) add('town', [r.ct, r.r?regionName(r.r):null].filter(Boolean).join(', '), {city:r.ct}, 3, r.c);
+  const rows = PLACE_INDEX || POINTS.map(p=>({ c:p.c, r:p.r, ct:p.ct, n:1 }));
+  const aliases = c => (window.slSearch?.ALIASES[c] || []);
+  for(const r of rows){
+    if(r.c) add('country', countryName(r.c), {country:r.c}, 1, r.n, { name:countryName(r.c), alt:aliases(r.c) });
+    if(r.r && r.c) add('region', `${regionName(r.r)}, ${countryName(r.c)}`, {country:r.c, region:r.r}, 2, r.n, { name:regionName(r.r) });
+    if(r.ct) add('town', [r.ct, r.r ? regionName(r.r) : r.c ? countryName(r.c) : null].filter(Boolean).join(', '),
+      {country:r.c, region:r.r, city:r.ct}, 3, r.n, { name:r.ct, alt: r.c ? [countryName(r.c)+' '+r.ct] : [] });
   }
   PLACES = [...map.values()].sort((a,b)=> a.sort-b.sort || b.n-a.n || a.label.localeCompare(b.label));
+
+  // After the places a race is in: countries where we know somewhere to swim but list no race, then spots and swims by
+  // name. None of these filter by something that would come back empty without saying so first.
+  const have = new Set(PLACES.filter(p=>p.kind==='country').map(p=>p.match.country));
+  const spotCountries = new Map();
+  for(const p of PLACES_DATA) if(p.country_code && !have.has(p.country_code)) spotCountries.set(p.country_code, (spotCountries.get(p.country_code)||0)+1);
+  const extra = [...spotCountries].map(([c,n])=>({ kind:'country', label:countryName(c), name:countryName(c), alt:aliases(c), match:{country:c}, n:0, spots:n, cc:c }));
+  const spots = PLACES_DATA.filter(p=>p.url).map(p=>({ kind:'place to swim', label:[p.name, countryName(p.country_code)].join(', '), name:p.name, url:p.url, cc:p.country_code }));
+  const swims = POINTS.concat(UNPLOTTED).filter(p=>p.s && p.n).map(p=>({ kind:'swim', label:p.n, name:p.n, url:'/events/'+p.s, cc:p.c }));
+  const routes = ROUTES.filter(r=>r.slug && r.name).map(r=>({ kind:'swim you can book', label:r.name, name:r.name, url:'/swims/'+r.slug, cc:null }));
+  SEARCHABLE = PLACES.concat(extra, routes, spots, swims);
 }
 
 // Which swims belong on the map right now.
@@ -1238,7 +1291,7 @@ function visiblePoints(){
     if(place){
       if(place.country && p.c !== place.country) return false;
       if(place.region  && p.r !== place.region)  return false;
-      if(place.city    && p.ct !== place.city)   return false;
+      if(place.city    && (window.slSearch ? slSearch.norm(p.ct) !== slSearch.norm(place.city) : p.ct !== place.city)) return false;
     }
     return true;
   });
@@ -1385,24 +1438,40 @@ function useMyLocation(){
 }
 
 // ── Autocomplete ────────────────────────────────────────────────────────
+let AC = [];
 function onQuery(){
-  const q = document.getElementById('q').value.trim().toLowerCase();
+  const q = document.getElementById('q').value.trim();
   const ac = document.getElementById('ac');
-  const hits = (q ? PLACES.filter(p=>p.label.toLowerCase().includes(q)) : PLACES).slice(0,9);
+  // An untouched box offers the biggest places; typing searches places, spots and swims by name, forgiving case, accents,
+  // spacing and a slip of the finger.
+  const found = q && window.slSearch ? slSearch.match(SEARCHABLE, q, 9)
+    : { items:(q ? PLACES.filter(p=>p.label.toLowerCase().includes(q.toLowerCase())) : PLACES).slice(0,9), fuzzy:false };
+  AC = found.items;
   acIndex = -1;
-  if(!hits.length){ closeAc(); return; }
-  ac.innerHTML = hits.map(p=>
-    `<button type="button" role="option" aria-selected="false" data-i="${PLACES.indexOf(p)}">
-       <span class="flagline">${p.match.country ? flag(p.match.country) : flag(p.cc, countryName(p.cc))}<span>${esc(p.label)} <span class="kind">${p.kind}</span></span></span>
-       <span class="n">${p.n}</span></button>`).join('');
-  ac.querySelectorAll('button').forEach(b=>
-    b.addEventListener('click', ()=> pickPlace(parseInt(b.dataset.i,10))));
-  ac.classList.add('open');
+  if(!AC.length){
+    if(!SEARCHABLE.length){ closeAc(); return; }
+    ac.innerHTML = `<div class="acnote" role="option" aria-disabled="true">Nothing listed under that name yet.</div>`;
+    openAc(); return;
+  }
+  ac.innerHTML = (found.fuzzy ? '<div class="acnote">Did you mean</div>' : '') + AC.map((p,i)=>
+    `<button type="button" role="option" id="ac-${i}" aria-selected="false" tabindex="-1" data-i="${i}">
+       <span class="flagline">${flag(p.cc, p.kind==='country' ? '' : countryName(p.cc))}<span>${esc(p.label)} <span class="kind">${esc(p.kind)}</span></span></span>
+       <span class="n">${p.url ? '' : p.n ? p.n : 'spots only'}</span></button>`).join('');
+  ac.querySelectorAll('button').forEach(b=>{
+    // Keeps focus in the box, so its change event cannot fire between pressing a suggestion and choosing it.
+    b.addEventListener('mousedown', e=> e.preventDefault());
+    b.addEventListener('click', ()=> pickPlace(AC[Number(b.dataset.i)]));
+  });
+  openAc();
+}
+function openAc(){
+  document.getElementById('ac').classList.add('open');
   document.getElementById('q').setAttribute('aria-expanded','true');
 }
 function closeAc(){
   document.getElementById('ac').classList.remove('open');
-  document.getElementById('q').setAttribute('aria-expanded','false');
+  const q = document.getElementById('q');
+  q.setAttribute('aria-expanded','false'); q.removeAttribute('aria-activedescendant');
 }
 function onQueryKey(e){
   const ac = document.getElementById('ac');
@@ -1410,17 +1479,64 @@ function onQueryKey(e){
   if(e.key==='Escape'){ closeAc(); return; }
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
     e.preventDefault();
+    if(!btns.length) return;
     acIndex += e.key==='ArrowDown' ? 1 : -1;
     acIndex = Math.max(0, Math.min(btns.length-1, acIndex));
     btns.forEach((b,i)=>{ b.classList.toggle('hi', i===acIndex); b.setAttribute('aria-selected', i===acIndex); });
-    btns[acIndex]?.scrollIntoView({block:'nearest'});
+    e.target.setAttribute('aria-activedescendant', btns[acIndex].id);
+    btns[acIndex].scrollIntoView({block:'nearest'});
   }
-  if(e.key==='Enter'){ e.preventDefault(); (btns[acIndex]||btns[0])?.click(); }
+  if(e.key==='Enter'){ e.preventDefault(); commitQuery(true); }
 }
-function pickPlace(i){
-  SEL.place = PLACES[i];
+// Enter, or leaving the box. A box showing words that are not being searched for is a lie, so whatever is in it is acted
+// on: emptied clears the place, a match is chosen (on Enter only), and no match is said out loud and recorded.
+function commitQuery(entered){
+  const text = document.getElementById('q').value.trim();
+  if(!text){ closeAc(); clearMiss(); if(SEL.place) clearPlace(); return; }
+  if(SEL.place && text === SEL.place.label){ closeAc(); return; }
+  if(!SEARCHABLE.length) return;                       // places still loading: we cannot say it is not there
+  if(!document.getElementById('ac').classList.contains('open')) onQuery();
+  if(AC.length){ if(entered) pickPlace(AC[Math.max(0, acIndex)]); return; }
+  closeAc(); showMiss(text);
+}
+
+// ── Typed something we do not have ──────────────────────────────────────
+let MISSED = null;
+function showMiss(text){
+  const el = document.getElementById('miss');
+  const same = MISSED === text;
+  MISSED = text;
+  const p = params();
+  const elsewhere = PLACES.filter(x=>x.kind==='country').slice(0,5);
+  el.innerHTML = `<div class="empty miss">
+      <b>Nothing listed under &ldquo;${esc(text.slice(0,60))}&rdquo; yet.</b>
+      Try a nearby town, the country, or the name of the swim. ${TOTAL ? 'The swims below do not match what you typed.' : ''}
+      <div class="acts">
+        <button type="button" class="chip" onclick="resetQuery()"><i data-lucide="x"></i>Clear the search box</button>
+        ${elsewhere.map(x=>`<button type="button" class="chip" data-c="${esc(x.match.country)}">${flag(x.match.country)}${esc(x.label)} <span class="n">${x.n}</span></button>`).join('')}
+        <a class="chip" href="/list-your-swim"><i data-lucide="plus"></i>Tell us about a swim</a>
+      </div></div>`;
+  el.hidden = false;
+  el.querySelectorAll('[data-c]').forEach(b=> b.addEventListener('click', ()=>pickCountry(b.dataset.c)));
+  icons();
+  if(same) return;                                     // pressing Enter again is not a second search
+  const typed = window.slSearch ? slSearch.sanitise(text) : null;
+  const payload = { trigger:'text', typed, results:0, page:1, filters:Object.entries(p).filter(([k,v])=>v && !['country','region','city'].includes(k)).map(([k])=>k) };
+  track('explore_search', payload);
+  track('explore_search_no_results', payload);
+}
+function clearMiss(){ MISSED = null; const el = document.getElementById('miss'); if(el){ el.hidden = true; el.innerHTML = ''; } }
+function resetQuery(){
+  clearMiss();
+  const q = document.getElementById('q'); q.value = SEL.place ? SEL.place.label : ''; q.focus();
+}
+
+function pickPlace(place){
+  if(!place) return;
+  if(place.url){ track('explore_name_click', { kind: place.kind, url: place.url }); location.href = place.url; return; }
+  SEL.place = place;
   document.getElementById('q').value = SEL.place.label;
-  closeAc();
+  closeAc(); clearMiss();
   // An explicit place beats the viewport — otherwise choosing "Vermont"
   // and then having the map's radius silently re-narrow it is maddening.
   MAP_CENTRE = null; MAP_RADIUS = null;
@@ -1517,7 +1633,7 @@ function pickCountry(code){
   if(!code) return;
   SEL.place = { label: countryName(code), kind:'country', match:{ country:code }, n:0 };
   const q = document.getElementById('q'); if(q) q.value = SEL.place.label;
-  closeAc();
+  closeAc(); clearMiss();
   // An explicit place beats the viewport, exactly as in pickPlace().
   MAP_CENTRE = null; MAP_RADIUS = null;
   track('explore_facet_country', { country: code });
@@ -1525,7 +1641,7 @@ function pickCountry(code){
 }
 
 function clearPlace(){
-  SEL.place = null;
+  SEL.place = null; clearMiss();
   document.getElementById('q').value = '';
   renderChips(); PAGE = 1; search({refit:true});
 }
@@ -1650,7 +1766,9 @@ async function loadRoutes(){
       }
     }
   }
+  buildPlaces();       // bookable swims join the suggestions
   renderRoutes();
+  refreshEmpty();
 }
 
 const bookableOnly = () => document.getElementById('bookable')?.checked === true;
@@ -1859,8 +1977,10 @@ async function loadPlaces(){
   // built once it exists. loadPlaces() reaches renderPlaces() directly rather
   // than through search(), so nothing else would rebuild them.
   syncWaterOptions();
+  buildPlaces();       // spots and spot-only countries join the suggestions
   plotPlaces();
   renderPlaces();
+  refreshEmpty();      // the empty state measures "nearest" from these
 }
 
 // Which places the current search implies. Places have no date, so the date
@@ -2073,23 +2193,96 @@ function statusBadge(r){
   return '';
 }
 
+// Nothing matched. Say what was searched, which filters are on, and what genuinely exists instead. Every alternative
+// here is a listed swim, a known spot or a bookable route; none of them is presented as a match.
 function emptyState(){
   const p = params();
-  const suggestions = [];
-  if(MAP_RADIUS && MAP_RADIUS < 500) suggestions.push(['maximize','Zoom the map out to search a wider area', 'zoomOut()']);
-  if(p.weekend_only)   suggestions.push(['calendar','Remove the weekends-only filter', "clearFilter('weekendOnly')"]);
-  if(p.minimum_distance_m) suggestions.push(['ruler','Allow shorter swims', "clearFilter('minDist')"]);
-  if(p.water_type)     suggestions.push(['waves','Search any kind of water', "clearFilter('waterType')"]);
-  if(p.date_to || p.date_from) suggestions.push(['calendar-range','Search a wider date range', "clearFilter('from');clearFilter('to')"]);
-  if(!suggestions.length) suggestions.push(['globe','Search the whole world', 'fitAll()']);
+  const filters = activeFilters();
+  const narrowing = filters.filter(f=>f.clear !== 'clearPlace()');
+  const placeName = SEL.place ? SEL.place.label : null;
+  const broaden = [];
 
-  const where = SEL.place ? esc(SEL.place.label) : MAP_RADIUS ? 'this part of the map' : 'those filters';
-  return `<div class="empty">
-    <b>No swims match ${where} yet.</b>
-    We are still adding sources country by country, so this is a gap in what we have found, not proof there is nothing there.
-    <ul>${suggestions.slice(0,4).map(([ic,txt,fn])=>
-      `<li><i data-lucide="${ic}"></i><button type="button" onclick="${fn}">${txt}</button></li>`).join('')}</ul>
+  if(MAP_RADIUS && MAP_RADIUS < 500 && !SEL.place) broaden.push(['maximize','Zoom the map out', 'zoomOut()']);
+  if(narrowing.length && WITHOUT_FILTERS > 0)
+    broaden.push(['filter-x', `Show ${WITHOUT_FILTERS === 1 ? 'the 1 swim' : `all ${WITHOUT_FILTERS} swims`}${placeName ? ' in '+placeName : ''} without those filters`, 'clearNarrowing()']);
+  if(SEL.place?.match.city && SEL.place.match.region) broaden.push(['map', `Search all of ${regionName(SEL.place.match.region)}`, "widenPlace('region')"]);
+  if(SEL.place?.match.country && (SEL.place.match.region || SEL.place.match.city)) broaden.push(['map', `Search all of ${countryName(SEL.place.match.country)}`, "widenPlace('country')"]);
+  broaden.push(['globe','Search the whole world', 'clearAllFilters()']);
+
+  const water = p.water_type && POINTS.length && POINTS.filter(x=>!x.wt).length > POINTS.length/2
+    ? ' Most listings do not record the kind of water yet, so that filter hides swims that may well suit you.' : '';
+  const lead = narrowing.length && WITHOUT_FILTERS > 0
+    ? `There ${WITHOUT_FILTERS === 1 ? 'is 1 swim' : `are ${WITHOUT_FILTERS} swims`}${placeName ? ' in '+esc(placeName) : ''}, but none with every filter you have on.${water}`
+    : `We are still adding sources country by country, so this is a gap in what we have found, not proof there is nothing there.${water}`;
+
+  return `<div class="empty" data-none>
+    <b>${placeName && !(narrowing.length && WITHOUT_FILTERS > 0) ? `No upcoming races listed in ${esc(placeName)} yet.` : 'No swims match every filter.'}</b>
+    ${lead}
+    ${filters.length ? `<div class="acts" role="group" aria-label="Filters that are on"><span class="lbl">Filters on</span>${filters.map(f=>
+      `<button type="button" class="chip on" onclick="${esc(f.clear)}" aria-label="Remove filter: ${esc(f.label)}">${esc(f.label)}<i data-lucide="x"></i></button>`).join('')}</div>` : ''}
+    <div class="acts" role="group" aria-label="Ways to widen the search">${broaden.slice(0,4).map(([ic,txt,fn])=>
+      `<button type="button" class="chip" onclick="${esc(fn)}"><i data-lucide="${ic}"></i>${esc(txt)}</button>`).join('')}</div>
+    ${alternatives()}
   </div>`;
+}
+
+// The point "nearest" is measured from: the spot that sent them here, else the middle of our spots in that country.
+function searchCentre(){
+  if(!SEL.place || !window.slSearch) return null;
+  const at = p => p && p.latitude!=null ? { lat:p.latitude, lng:p.longitude } : null;
+  if(SEL.place.near){
+    const want = slSearch.norm(SEL.place.near);
+    const spot = at(PLACES_DATA.find(p=>slSearch.norm(p.name) === want && p.country_code === SEL.place.match.country));
+    if(spot) return { ...spot, name: SEL.place.near };
+  }
+  const here = PLACES_DATA.filter(p=>p.country_code === SEL.place.match.country && p.latitude!=null);
+  if(!here.length) return null;
+  const mid = k => here.reduce((n,p)=>n+p[k],0)/here.length;
+  return { lat:mid('latitude'), lng:mid('longitude'), name: countryName(SEL.place.match.country) };
+}
+function alternatives(){
+  if(!SEL.place) return '';
+  const c = searchCentre(), country = SEL.place.match.country, out = [];
+  if(c){
+    // Same filters, anywhere: a near swim that fails the distance or date asked for is not an alternative.
+    const keep = SEL.place; SEL.place = null;
+    const pool = visiblePoints(); SEL.place = keep;
+    const near = pool.filter(p=>p.s && !(p.c === country && !SEL.place.match.region && !SEL.place.match.city))
+      .map(p=>({ p, km:slSearch.km(c.lat,c.lng,p.lat,p.lng) })).filter(x=>x.km <= 1500).sort((a,b)=>a.km-b.km).slice(0,4);
+    if(near.length) out.push(`<h3>Nearest listed races to ${esc(c.name)}</h3><ul>${near.map(({p,km})=>{
+      const d = fmtDate(p.d, p.dp, p.dc);
+      return `<li>${flag(p.c)}<span><a href="/events/${esc(p.s)}" data-alt="race">${esc(p.n)}</a>
+        <small>${esc([p.ct, countryName(p.c)].filter(Boolean).join(', '))} · about ${Math.round(km/10)*10 || 10} km away · ${esc(d.big)}${d.provisional ? ', provisional' : ' '+esc(String(p.d).slice(0,4))}</small></span></li>`; }).join('')}</ul>`);
+  }
+  const spots = PLACES_DATA.filter(p=>p.country_code === country).length;
+  const routeHere = ROUTES.filter(r=>r._lat!=null && c && slSearch.km(c.lat,c.lng,r._lat,r._lng) <= 300);
+  const links = [];
+  if(spots) links.push(`<button type="button" class="chip" data-alt="spots" onclick="setMode('places')"><i data-lucide="map-pin"></i>${spots} place${spots===1?'':'s'} to swim in ${esc(countryName(country))}</button>`);
+  routeHere.slice(0,2).forEach(r=> r.slug && links.push(`<a class="chip" data-alt="route" href="/swims/${esc(r.slug)}"><i data-lucide="anchor"></i>${esc(r.name)}: a swim you can book</a>`));
+  if(links.length) out.push(`<div class="acts">${links.join('')}</div>`);
+  return out.join('');
+}
+// The list can land before the map, spots or routes do. Redraw the empty state once they are in.
+function refreshEmpty(){
+  if(!document.querySelector('#results [data-none]')) return;
+  document.getElementById('results').innerHTML = emptyState();
+  bindAlternatives(); icons();
+}
+function bindAlternatives(){
+  document.querySelectorAll('#results [data-alt]').forEach(el=> onOpen(el, ()=> track('explore_alternative_click', { kind: el.dataset.alt })));
+}
+function clearNarrowing(){
+  ['minDist','waterType','from','to'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  ['weekendOnly','entriesOpen','confirmedOnly'].forEach(id=>{ const el=document.getElementById(id); if(el) el.checked=false; });
+  PAGE = 1; search({refit:true});
+}
+function widenPlace(to){
+  const m = SEL.place.match;
+  SEL.place = to === 'region'
+    ? { label:`${regionName(m.region)}, ${countryName(m.country)}`, kind:'region', match:{ country:m.country, region:m.region }, n:0 }
+    : { label:countryName(m.country), kind:'country', match:{ country:m.country }, n:0 };
+  document.getElementById('q').value = SEL.place.label;
+  PAGE = 1; search({refit:true});
 }
 function clearFilter(id){
   const el = document.getElementById(id);
@@ -2273,7 +2466,7 @@ function clearAllFilters(){
   const triWasOn = !!(tri && tri.checked);
   if(tri) tri.checked = false;
 
-  SEL.place = null;
+  SEL.place = null; clearMiss();
   const q = document.getElementById('q'); if(q) q.value = '';
 
   track('explore_clear_all', {});
@@ -2299,6 +2492,7 @@ function render(){
     countEl.style.display = '';
     countEl.innerHTML = '<b>0</b> swims';
     results.innerHTML = emptyState();
+    bindAlternatives();
     document.getElementById('pager').innerHTML = '';
     icons();
     return;
@@ -2309,6 +2503,7 @@ function render(){
   const last = Math.min(PAGE*PAGE_SIZE, TOTAL);
   countEl.innerHTML =
     `<b>${TOTAL}</b> swim${TOTAL===1?'':'s'}` +
+    (SEL.place?.near ? `<span class="of">in ${esc(SEL.place.label)}, the country of ${esc(SEL.place.near)}</span>` : '') +
     (TOTAL > PAGE_SIZE ? `<span class="of">showing ${first}–${last}</span>` : '');
 
   // Grouped by month: a swimmer plans by "when am I free", not by row number.
@@ -2370,10 +2565,9 @@ function render(){
             <button type="button" class="btn" data-save="${esc(r.id)}" aria-pressed="false"
                     aria-label="Save ${esc(r.name)}"><i data-lucide="bookmark"></i>Save</button>
             ${href ? `<a class="btn" href="${esc(href)}" data-open="${esc(r.id)}">Details</a>`:''}
-            ${r.registration_url ? `<a class="btn btn-primary" href="${esc(r.registration_url)}" target="_blank"
-               rel="noopener noreferrer" data-reg="${esc(r.id)}">Enter</a>`
-             : r.official_url ? `<a class="btn" href="${esc(r.official_url)}" target="_blank"
-               rel="noopener noreferrer" data-official="${esc(r.id)}">Official page</a>` : ''}
+            ${r.action ? `<a class="btn${r.action.kind==='register' ? ' btn-primary' : ''}" href="${esc(r.action.url)}" target="_blank"
+               rel="noopener noreferrer" data-out="${esc(r.id)}" data-kind="${esc(r.action.kind)}" title="${esc(r.action.note || '')}"
+               aria-label="${esc(r.action.label)} for ${esc(r.name)} (opens ${esc(r.action.host)} in a new tab)">${esc(r.action.label)}</a>` : ''}
           </div>
         </div>
       </article>`;
@@ -2386,11 +2580,11 @@ function render(){
   results.querySelectorAll('[data-save]').forEach(b=>
     b.addEventListener('click', ()=> toggleSave(b.dataset.save, b.getAttribute('aria-label'))));
   results.querySelectorAll('[data-open]').forEach(a=>
-    a.addEventListener('click', ()=> track('explore_result_click', { event_id:a.dataset.open })));
-  results.querySelectorAll('[data-reg]').forEach(a=>
-    a.addEventListener('click', ()=> track('explore_registration_click', { event_id:a.dataset.reg })));
-  results.querySelectorAll('[data-official]').forEach(a=>
-    a.addEventListener('click', ()=> track('explore_official_link_click', { event_id:a.dataset.official })));
+    onOpen(a, ()=> track('explore_result_click', { event_id:a.dataset.open })));
+  // Registration and information are different events, decided by what the link is, not by which button it sits in.
+  results.querySelectorAll('[data-out]').forEach(a=>
+    onOpen(a, ()=> track(a.dataset.kind === 'register' ? 'explore_registration_click' : 'explore_official_link_click',
+      { event_id:a.dataset.out, link:a.dataset.kind })));
 
   renderPager();
   icons();
@@ -2458,6 +2652,7 @@ document.querySelectorAll('.mode').forEach(btn=>
 document.getElementById('q')?.addEventListener('input', onQuery);
 document.getElementById('q')?.addEventListener('keydown', onQueryKey);
 document.getElementById('q')?.addEventListener('focus', onQuery);
+document.getElementById('q')?.addEventListener('change', ()=> commitQuery(false));
 
 icons();
 try { initMap(); } catch (e) {

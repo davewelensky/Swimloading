@@ -16,6 +16,12 @@
 // job is validation, phrasing and shaping.
 
 import { createClient } from '@supabase/supabase-js';
+import { linkAction } from '../_lib/event-links.js';
+// A browser script as well (explore.html loads it), so it publishes itself on globalThis rather than exporting. Shared so
+// the town filter here and the suggestions there agree on what counts as the same town.
+import '../../explore-search.js';
+
+const { norm } = globalThis.slSearch;
 
 // Both fall back to a literal, matching api/strava/*.js. That is safe here
 // and only here: the anon key is ALREADY public — explore.html ships it to
@@ -121,6 +127,7 @@ function parseQuery(q) {
   }
 
   const region = q.region ? String(q.region).trim().slice(0, 80) : null;
+  const city = q.city ? String(q.city).trim().slice(0, 80) : null;
 
   // Infer the mode from the search rather than trusting the caller to label
   // it. A request carrying coordinates IS a near-me search, and reporting it
@@ -132,7 +139,7 @@ function parseQuery(q) {
 
   return {
     mode,
-    lat, lon, radius_km, country, region, date_from, date_to,
+    lat, lon, radius_km, country, region, city, date_from, date_to,
     minimum_distance_m: int(q.minimum_distance_m ?? q.min_distance_m, 'minimum_distance_m', { min: 0, max: 200000 }),
     water_type: enumOf(q.water_type, 'water_type', WATER_TYPES),
     weekend_only: bool(q.weekend_only),
@@ -226,6 +233,8 @@ function toResult(row, p) {
     entries_open: row.entries_open,
     official_url: safeUrl(row.official_url),
     registration_url: safeUrl(row.registration_url),
+    // The one link to act on, and what it honestly is: a way to enter, or only somewhere to read more.
+    action: linkAction({ ...row, official_url: safeUrl(row.official_url), registration_url: safeUrl(row.registration_url) }),
     organiser_name: row.organiser_name,
 
     verification_tier: row.verification_tier,
@@ -247,6 +256,40 @@ function toResult(row, p) {
     // email, rank_score, is_indexable.
   };
 }
+
+// ── Town filter ───────────────────────────────────────────────────────────
+// search_events_v2 filters by country and region but not town, so ?city= used to be accepted and ignored: "Cape Town"
+// returned every swim in the world. Towns are matched here instead, over the same ranked rows, narrowed by country and
+// region first when the caller knows them.
+const WALK_PAGES = 34;   // 2,000 swims, the same ceiling as map-points.js
+const WALK_PARALLEL = 4;
+
+export function inTown(rows, city) {
+  const want = norm(city);
+  return rows.filter((r) => norm(r.city) === want);
+}
+
+async function searchTown(runPage, p) {
+  const first = await runPage(1, MAX_PAGE_SIZE);
+  if (first.error) return first;
+  const all = [...(first.data || [])];
+  const pages = Math.min(Math.ceil((all.length ? Number(all[0].total_count) : 0) / MAX_PAGE_SIZE), WALK_PAGES);
+  for (let next = 2; next <= pages; next += WALK_PARALLEL) {
+    const batch = [];
+    for (let i = next; i < next + WALK_PARALLEL && i <= pages; i++) batch.push(runPage(i, MAX_PAGE_SIZE));
+    for (const r of await Promise.all(batch)) {
+      if (r.error) return r;   // a town list with a hole in it would be a wrong answer, not a short one
+      all.push(...(r.data || []));
+    }
+  }
+  const matched = inTown(all, p.city);
+  const from = (p.page - 1) * p.page_size;
+  return { data: matched.slice(from, from + p.page_size).map((r) => ({ ...r, total_count: matched.length })), total: matched.length };
+}
+
+// Filters that narrow a place. Multisport widens, so it is not one of them.
+const isNarrowed = (p) => !!(p.date_from || p.date_to || p.minimum_distance_m || p.water_type || p.weekend_only
+  || p.entries_open || p.confirmed_only || p.featured);
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -296,25 +339,33 @@ export default async function handler(req, res) {
     p_include_multisport: p.include_multisport,
   });
 
-  const { data, error } = await sb.rpc('search_events_v2', {
-    p_lat: p.lat,
-    p_lng: p.lon,
-    p_radius_km: p.radius_km,
-    p_country: p.country,
-    p_region: p.region,
-    p_date_from: p.date_from,
-    p_date_to: p.date_to,
-    p_min_distance_m: p.minimum_distance_m,
-    p_water_type: p.water_type,
-    p_weekend_only: p.weekend_only,
-    p_entries_open: p.entries_open,
-    p_confirmed_only: p.confirmed_only,
-    p_featured: p.featured,
-    p_include_multisport: p.include_multisport,
-    p_sort: p.sort,
-    p_page: p.page,
-    p_page_size: p.page_size,
+  const runSearch = (q) => (page, size) => sb.rpc('search_events_v2', {
+    p_lat: q.lat,
+    p_lng: q.lon,
+    p_radius_km: q.radius_km,
+    p_country: q.country,
+    p_region: q.region,
+    p_date_from: q.date_from,
+    p_date_to: q.date_to,
+    p_min_distance_m: q.minimum_distance_m,
+    p_water_type: q.water_type,
+    p_weekend_only: q.weekend_only,
+    p_entries_open: q.entries_open,
+    p_confirmed_only: q.confirmed_only,
+    p_featured: q.featured,
+    p_include_multisport: q.include_multisport,
+    p_sort: q.sort,
+    p_page: page,
+    p_page_size: size,
   });
+  const runCount = async (q) => {
+    const r = q.city ? await searchTown(runSearch(q), { ...q, page: 1, page_size: 1 }) : await runSearch(q)(1, 1);
+    return r.error ? null : (r.data && r.data.length ? Number(r.data[0].total_count) : 0);
+  };
+
+  const { data, error, total: townTotal } = p.city
+    ? await searchTown(runSearch(p), p)
+    : await runSearch(p)(p.page, p.page_size);
 
   if (error) {
     // Log the detail, return a generic message: a Postgres error string can
@@ -324,7 +375,14 @@ export default async function handler(req, res) {
   }
 
   const rows = data || [];
-  const total = rows.length ? Number(rows[0].total_count) : 0;
+  const total = townTotal ?? (rows.length ? Number(rows[0].total_count) : 0);
+
+  // Nothing matched: was it the place, or the filters on top of it? Answering needs one more count, and only here.
+  let withoutFilters = null;
+  if (total === 0 && isNarrowed(p)) {
+    withoutFilters = await runCount({ ...p, date_from: null, date_to: null, minimum_distance_m: null, water_type: null,
+      weekend_only: false, entries_open: false, confirmed_only: false, featured: false });
+  }
 
   // The facet is an enhancement, never a dependency. If it fails — or is not
   // deployed yet — the search still returns; the browser treats a missing
@@ -370,6 +428,8 @@ export default async function handler(req, res) {
       page_size: p.page_size,
       total,
       has_more: p.page * p.page_size < total,
+      // Only on an empty result: how many swims the same place has once the other filters are off (null = not asked).
+      without_filters: withoutFilters,
     },
     search: {
       mode: p.mode,
@@ -377,6 +437,7 @@ export default async function handler(req, res) {
       radius_km: p.radius_km,
       country: p.country,
       region: p.region,
+      city: p.city,
       date_from: p.date_from,
       date_to: p.date_to,
       minimum_distance_m: p.minimum_distance_m,

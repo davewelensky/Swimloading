@@ -70,7 +70,8 @@ self.addEventListener('fetch', (event) => {
     // service worker version changes. Confirmed root cause of a real report:
     // Thailand added to site-config.js's countries list, footer routed a
     // returning visitor to Europe anyway — their site-config.js was stale.
-    const NEVER_CACHE_FIRST = ['/site-config.js', '/site-sync.js', '/promos-config.js', '/promos.js'];
+    const NEVER_CACHE_FIRST = ['/site-config.js', '/site-sync.js', '/promos-config.js', '/promos.js',
+        '/sl-visit.js', '/explore-search.js', '/admin-analytics.js'];
     if (NEVER_CACHE_FIRST.includes(url.pathname)) {
         event.respondWith(
             fetch(event.request).catch(() => caches.match(event.request))

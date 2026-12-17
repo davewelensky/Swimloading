@@ -39,7 +39,9 @@ export default async function handler(req, res) {
     const q = `analytics_events?select=event_name,properties,created_at&event_name=like.partner_${partner}_*&created_at=gte.${since}&order=created_at.asc&limit=20000`;
     const er = await fetch(`${SUPABASE_URL}/rest/v1/${q}`, { headers: H });
     if (!er.ok) return res.status(500).json({ error: 'Could not read events' });
-    const rows = await er.json();
+    // Declared crawlers and our own marked browsers are not partner traffic (see sl-visit.js). Older rows carry no mark.
+    const allRows = await er.json();
+    const rows = allRows.filter((r) => !(r.properties && (r.properties.bot || r.properties.internal === true)));
     const allr = await fetch(`${SUPABASE_URL}/rest/v1/analytics_events?select=id&event_name=eq.partner_${partner}_page_view`, { headers: { ...H, Prefer: 'count=exact', Range: '0-0' } });
     const lifetimeViews = parseInt((allr.headers.get('content-range') || '').split('/')[1], 10) || 0;
 
@@ -76,6 +78,7 @@ export default async function handler(req, res) {
       totals: { views, viewsToday, uniqueVisitors: visitors.size + anonViews, lifetimeViews,
                 clicks: Object.values(clicks).reduce((a, b) => a + b, 0) },
       series, sources: top(sources, 12), campaigns: top(campaigns, 8), devices: top(devices, 4),
+      excluded: allRows.length - rows.length,
       clicks: top(clicks, 10), outboundTargets: top(targets, 10),
       note: 'Unique visitors counts a random id each browser stores for itself; people who clear their browser data, or use another device, count again.',
     });
