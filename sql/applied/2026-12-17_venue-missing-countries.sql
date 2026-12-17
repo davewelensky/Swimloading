@@ -24,6 +24,7 @@ END $$;
 -- ================================================================
 -- Migration: 2026-12-17_venue-missing-countries.sql
 -- Process:   see MIGRATIONS.md
+-- Applied:   17 Dec 2026 via supabase-admin after Dave typed "apply"; verified read-only, all as expected
 -- ================================================================
 
 -- Purpose:
